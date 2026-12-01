@@ -1,0 +1,82 @@
+"""后端 API 的薄客户端：统一超时与错误提示。"""
+from __future__ import annotations
+
+import os
+
+import requests
+
+BASE = os.getenv("SQL_API_URL", "http://127.0.0.1:8000").rstrip("/")
+TIMEOUT = 25
+
+
+class ApiError(RuntimeError):
+    pass
+
+
+def _request(method: str, path: str, payload: dict | None = None) -> dict:
+    url = f"{BASE}{path}"
+    try:
+        if method == "GET":
+            resp = requests.get(url, timeout=TIMEOUT)
+        else:
+            resp = requests.post(url, json=payload or {}, timeout=TIMEOUT)
+        resp.raise_for_status()
+        return resp.json()
+    except requests.RequestException as exc:
+        raise ApiError(f"无法连接后端（{BASE}）。请先运行 scripts/dev.ps1。\n{exc}") from exc
+
+
+def get(path: str) -> dict:
+    return _request("GET", path)
+
+
+def post(path: str, payload: dict | None = None) -> dict:
+    return _request("POST", path, payload)
+
+
+def health() -> dict:
+    return get("/api/health")
+
+
+def schema() -> dict:
+    return get("/api/schema")
+
+
+def exercises() -> dict:
+    return get("/api/exercises")
+
+
+def exercise(exercise_id: str) -> dict:
+    return get(f"/api/exercises/{exercise_id}")
+
+
+def solution(exercise_id: str) -> dict:
+    return get(f"/api/exercises/{exercise_id}/solution")
+
+
+def run_sql(sql: str) -> dict:
+    return post("/api/run_sql", {"sql": sql})
+
+
+def agent_start(session_id: str, exercise_id: str) -> dict:
+    return post("/api/agent/start", {"session_id": session_id, "exercise_id": exercise_id})
+
+
+def agent_submit(session_id: str, sql: str) -> dict:
+    return post("/api/agent/submit", {"session_id": session_id, "sql": sql})
+
+
+def agent_hint(session_id: str) -> dict:
+    return post("/api/agent/hint", {"session_id": session_id})
+
+
+def agent_chat(session_id: str, message: str) -> dict:
+    return post("/api/agent/chat", {"session_id": session_id, "message": message})
+
+
+def interview_start(exercise_id: str | None = None) -> dict:
+    return post("/api/interview/start", {"exercise_id": exercise_id})
+
+
+def interview_submit(exercise_id: str, sql: str, elapsed_s: float) -> dict:
+    return post("/api/interview/submit", {"exercise_id": exercise_id, "sql": sql, "elapsed_s": elapsed_s})

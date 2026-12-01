@@ -1,0 +1,176 @@
+"""SQLBox API：SQL 沙箱 + 教练 agent + 面试。"""
+from __future__ import annotations
+
+import config  # noqa: F401  先加载 .env
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+import coach
+import comparator
+import exercises
+import interview
+import llm
+import sandbox
+from sandbox import SandboxError
+
+app = FastAPI(title="SQLBox API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8501", "http://127.0.0.1:8501"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# 启动即校验题库：任何一条 reference_sql 跑不出来 -> 直接启动失败
+_EXERCISES = exercises.load()
+
+# ---------- 入参 ----------
+
+
+class ExecuteIn(BaseModel):
+    exercise_id: str
+    sql: str = Field(min_length=1, max_length=4000)
+
+
+class RunSqlIn(BaseModel):
+    sql: str = Field(min_length=1, max_length=4000)
+
+
+class AgentStartIn(BaseModel):
+    session_id: str | None = None
+    exercise_id: str | None = None
+
+
+class AgentSubmitIn(BaseModel):
+    session_id: str
+    sql: str = Field(min_length=1, max_length=4000)
+
+
+class SessionIn(BaseModel):
+    session_id: str
+
+
+class ChatIn(BaseModel):
+    session_id: str
+    message: str = Field(min_length=1, max_length=1000)
+
+
+class InterviewStartIn(BaseModel):
+    exercise_id: str | None = None
+
+
+class InterviewSubmitIn(BaseModel):
+    exercise_id: str
+    sql: str = Field(min_length=1, max_length=4000)
+    elapsed_s: float = 0.0
+
+
+# ---------- 基础 ----------
+
+
+@app.get("/api/health")
+def health() -> dict:
+    return {
+        "status": "ok",
+        "exercises": len(_EXERCISES),
+        "llm": "configured" if llm.enabled() else "absent",
+        "db": sandbox.DB_PATH.name,
+    }
+
+
+@app.get("/api/schema")
+def schema() -> dict:
+    return {"summary": sandbox.schema_summary()}
+
+
+@app.get("/api/exercises")
+def list_exercises() -> dict:
+    return {
+        "total": len(_EXERCISES),
+        "items": [{"id": e.id, "topic": e.topic, "difficulty": e.difficulty} for e in _EXERCISES],
+    }
+
+
+@app.get("/api/exercises/{exercise_id}")
+def get_exercise(exercise_id: str) -> dict:
+    try:
+        return exercises.public(exercise_id)
+    except KeyError:
+        return {"ok": False, "error": {"type": "not_found", "message": "没有这道题"}}
+
+
+@app.get("/api/exercises/{exercise_id}/solution")
+def get_solution(exercise_id: str) -> dict:
+    try:
+        return exercises.solution(exercise_id)
+    except KeyError:
+        return {"ok": False, "error": {"type": "not_found", "message": "没有这道题"}}
+
+
+# ---------- 直接执行（课程例子、调试） ----------
+
+
+@app.post("/api/run_sql")
+def run_sql(body: RunSqlIn) -> dict:
+    try:
+        result = sandbox.run_sql(body.sql)
+        return result
+    except SandboxError as exc:
+        return {"ok": False, "error": {"type": exc.type, "message": exc.message, "hint": exc.hint}}
+
+
+@app.post("/api/execute")
+def execute(body: ExecuteIn) -> dict:
+    try:
+        ex = exercises.get(body.exercise_id)
+    except KeyError:
+        return {"ok": False, "error": {"type": "not_found", "message": "没有这道题"}}
+    try:
+        result = sandbox.run_sql(body.sql)
+    except SandboxError as exc:
+        return {"ok": False, "error": {"type": exc.type, "message": exc.message, "hint": exc.hint}}
+
+    expected = exercises.expected(ex.id)
+    cmp_result = comparator.compare(
+        expected["columns"], expected["rows"], result["columns"], result["rows"], ex.order_matters
+    )
+    result.update({"match": cmp_result["match"], "detail": cmp_result["detail"]})
+    return result
+
+
+# ---------- 教练 agent ----------
+
+
+@app.post("/api/agent/start")
+def agent_start(body: AgentStartIn) -> dict:
+    return coach.start(body.session_id, body.exercise_id)
+
+
+@app.post("/api/agent/submit")
+def agent_submit(body: AgentSubmitIn) -> dict:
+    return coach.submit(body.session_id, body.sql)
+
+
+@app.post("/api/agent/hint")
+def agent_hint(body: SessionIn) -> dict:
+    return coach.hint(body.session_id)
+
+
+@app.post("/api/agent/chat")
+def agent_chat(body: ChatIn) -> dict:
+    return coach.chat(body.session_id, body.message)
+
+
+# ---------- 面试 ----------
+
+
+@app.post("/api/interview/start")
+def interview_start(body: InterviewStartIn) -> dict:
+    return interview.start(body.exercise_id)
+
+
+@app.post("/api/interview/submit")
+def interview_submit(body: InterviewSubmitIn) -> dict:
+    return interview.submit(body.exercise_id, body.sql, body.elapsed_s)

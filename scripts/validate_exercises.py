@@ -1,0 +1,73 @@
+"""20 题自检：可执行、非空、结果确定、分布正确、排序声明一致。"""
+from __future__ import annotations
+
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "services" / "sql-api"))
+
+from sandbox import run_sql  # noqa: E402
+
+DATA = ROOT / "services" / "sql-api" / "data" / "exercises.json"
+DISTRIBUTION = {"SELECT / WHERE": 5, "ORDER BY / LIMIT": 3, "GROUP BY / HAVING": 4, "JOIN": 5, "子查询": 3}
+
+
+def main() -> int:
+    payload = json.loads(DATA.read_text(encoding="utf-8"))
+    exercises = payload["exercises"]
+    problems: list[str] = []
+
+    if len(exercises) != 20:
+        problems.append(f"题目数应为 20，实际 {len(exercises)}")
+
+    ids = [e["id"] for e in exercises]
+    if len(set(ids)) != len(ids):
+        problems.append("id 有重复")
+
+    dist = Counter(e["topic"] for e in exercises)
+    for topic, want in DISTRIBUTION.items():
+        if dist.get(topic, 0) != want:
+            problems.append(f"分布不对：{topic} 应为 {want}，实际 {dist.get(topic, 0)}")
+
+    print(f"{'id':10s} {'topic':18s} {'diff':4s} {'rows':5s} {'cols':4s} {'ms':5s}  ok")
+    for e in exercises:
+        eid = e["id"]
+        if len(e.get("hints", [])) != 3:
+            problems.append(f"{eid}: hints 不是 3 条")
+        if e.get("order_matters") and "order by" not in e["reference_sql"].lower():
+            problems.append(f"{eid}: 声明了顺序敏感但 SQL 没有 ORDER BY")
+        try:
+            first = run_sql(e["reference_sql"])
+            second = run_sql(e["reference_sql"])
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{eid}: 执行失败 -> {exc}")
+            print(f"{eid:10s} {'FAILED':18s}")
+            continue
+        if first["row_count"] == 0:
+            problems.append(f"{eid}: 结果为空")
+        if not first["columns"]:
+            problems.append(f"{eid}: 没有列")
+        if first["rows"] != second["rows"]:
+            problems.append(f"{eid}: 两次执行结果不一致（不确定）")
+        if first["elapsed_ms"] > 3000:
+            problems.append(f"{eid}: 超过 3 秒")
+        print(
+            f"{eid:10s} {e['topic']:18s} {e['difficulty']:^4d} {first['row_count']:^5d} "
+            f"{len(first['columns']):^4d} {first['elapsed_ms']:^5d}  {'ok' if not problems else ''}"
+        )
+
+    print()
+    if problems:
+        print("FAIL")
+        for p in problems:
+            print("  -", p)
+        return 1
+    print("PASS 20/20")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

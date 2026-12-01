@@ -1,0 +1,419 @@
+"""SQLBox · AI SQL 教练（Streamlit MVP）。
+
+四个模块：课程 / 练习 / 聊天 / 面试。
+后端：services/sql-api（FastAPI + 只读 SQLite）。
+"""
+from __future__ import annotations
+
+import time
+import uuid
+
+import pandas as pd
+import streamlit as st
+
+import api_client as api
+import course_content
+
+st.set_page_config(page_title="SQLBox · AI SQL 教练", page_icon="🧪", layout="wide")
+
+# ---------------- 状态初始化 ----------------
+defaults = {
+    "session_id": uuid.uuid4().hex,
+    "nav": "课程",
+    "exercise_id": "select_01",
+    "loaded_for": None,
+    "exercise_data": None,
+    "last_result": None,
+    "last_hint": None,
+    "solution": None,
+    "solved": [],
+    "messages": [],
+    "course_example_result": None,
+    "iv_phase": "idle",
+    "iv_data": None,
+    "iv_started_at": 0.0,
+    "iv_report": None,
+}
+for key, value in defaults.items():
+    st.session_state.setdefault(key, value)
+
+
+def jump(page: str, exercise_id: str | None = None) -> None:
+    # 不能直接改 st.session_state.nav（已被 radio 占用），用中转键
+    st.session_state["_nav_target"] = page
+    if exercise_id:
+        st.session_state.exercise_id = exercise_id
+        st.session_state.loaded_for = None
+        st.session_state.last_result = None
+        st.session_state.last_hint = None
+        st.session_state.solution = None
+    st.rerun()
+
+
+def api_guard() -> None:
+    if st.session_state.get("api_ok"):
+        return
+    try:
+        info = api.health()
+    except api.ApiError as exc:
+        st.error(f"后端未启动。\n\n{exc}")
+        st.code("powershell -ExecutionPolicy Bypass -File scripts/dev.ps1", language="powershell")
+        st.stop()
+    st.session_state.api_ok = True
+    st.session_state.api_info = info
+    items = api.exercises()["items"]
+    st.session_state.exercise_ids = [item["id"] for item in items]
+    st.session_state.exercise_meta = {item["id"]: item for item in items}
+
+
+# ---------------- 侧边栏 ----------------
+
+
+def sidebar() -> None:
+    with st.sidebar:
+        st.markdown("## 🧪 SQLBox")
+        st.caption("AI SQL 教练 · MVP")
+
+        if "_nav_target" in st.session_state:
+            st.session_state.nav = st.session_state.pop("_nav_target")
+
+        st.radio("导航", ["课程", "练习", "聊天", "面试"], key="nav", label_visibility="collapsed")
+
+        st.divider()
+        solved = len(st.session_state.solved)
+        st.progress(min(solved / 20, 1.0), text=f"已通过 {solved} / 20 题")
+        info = st.session_state.get("api_info") or {}
+        st.caption(f"题库 {info.get('exercises', '?')} 题 · 模型 {info.get('llm', '?')}")
+        if st.button("重置本次进度", use_container_width=True):
+            st.session_state.clear()
+            st.rerun()
+
+
+# ---------------- 课程 ----------------
+
+
+def page_course() -> None:
+    st.subheader("课程 · 1 章 5 节")
+    sections = course_content.SECTIONS
+    labels = [s["title"] for s in sections]
+    current = st.radio(
+        "章节",
+        range(len(sections)),
+        format_func=lambda i: labels[i],
+        horizontal=True,
+        label_visibility="collapsed",
+        key="course_index",
+    )
+    section = sections[current]
+
+    left, right = st.columns([1, 2], gap="large")
+    with left:
+        st.markdown(f"#### {section['title']}")
+        st.caption(section["summary"])
+        st.markdown("---")
+        for i, other in enumerate(sections):
+            st.markdown(("▶ " if i == current else "　 ") + other["title"])
+        st.markdown("---")
+        st.markdown("#### 去练一练")
+        for ex_id in section["exercises"]:
+            if st.button(f"去做 {ex_id}", key=f"go_{ex_id}", use_container_width=True):
+                jump("练习", ex_id)
+
+    with right:
+        st.markdown(section["body"])
+        st.markdown("#### 跑一下这个例子")
+        st.code(section["example"], language="sql")
+        if st.button("▶ 运行", key=f"run_{section['key']}"):
+            st.session_state.course_example_result = api.run_sql(section["example"])
+        result = st.session_state.get("course_example_result")
+        if result:
+            if result.get("ok"):
+                st.dataframe(
+                    pd.DataFrame(result["rows"], columns=result["columns"]),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+                st.caption(f"{result['row_count']} 行 · {result['elapsed_ms']} ms")
+            else:
+                st.error(result["error"]["message"])
+
+
+# ---------------- 练习 ----------------
+
+
+def _result_card(result: dict) -> None:
+    if result.get("match"):
+        st.success(f"✅ 通过！用时 {result.get('elapsed_ms', 0)} ms")
+    elif result.get("error"):
+        st.error(f"🔴 执行出错：{result['error']['message']}")
+    else:
+        st.warning(f"🟡 还不对：{result.get('detail') or '结果不一致'}")
+    if result.get("message") and not result.get("match"):
+        st.info(result["message"])
+    if result.get("rows"):
+        st.dataframe(
+            pd.DataFrame(result["rows"], columns=result["columns"]),
+            use_container_width=True,
+            hide_index=True,
+            height=260,
+        )
+
+
+def page_practice() -> None:
+    exercise_id = st.session_state.exercise_id
+
+    if st.session_state.loaded_for != exercise_id:
+        try:
+            st.session_state.exercise_data = api.agent_start(st.session_state.session_id, exercise_id)
+        except api.ApiError as exc:
+            st.error(str(exc))
+            st.stop()
+        st.session_state.loaded_for = exercise_id
+        st.session_state.last_result = None
+        st.session_state.last_hint = None
+        st.session_state.solution = None
+
+    data = st.session_state.exercise_data or {}
+    ids = st.session_state.get("exercise_ids") or [exercise_id]
+    index = ids.index(exercise_id) + 1 if exercise_id in ids else 1
+
+    head = st.columns([3, 1, 1, 1])
+    head[0].markdown(f"### 第 {index} / {len(ids)} 题 · {data.get('topic', '')}")
+    head[1].metric("难度", "★" * data.get("difficulty", 1) + "☆" * (3 - data.get("difficulty", 1)))
+    head[2].metric("尝试", f"{data.get('attempts', 0)} / {data.get('max_attempts', 3)}")
+    head[3].metric("提示等级", data.get("hint_level_name", "未开始"))
+
+    left, right = st.columns([3, 2], gap="large")
+
+    with left:
+        meta = st.session_state.get("exercise_meta", {})
+        choice = st.selectbox(
+            "跳到题目",
+            ids,
+            index=ids.index(exercise_id) if exercise_id in ids else 0,
+            format_func=lambda x: f"{x} · {meta.get(x, {}).get('topic', '')}",
+            key=f"pick_{exercise_id}",
+            label_visibility="collapsed",
+        )
+        if choice != exercise_id:
+            jump("练习", choice)
+
+        st.markdown(f"**{data.get('question', '')}**")
+        if st.session_state.last_hint:
+            st.info(f"💡 {st.session_state.last_hint}")
+        elif data.get("hint_level", 0) > 0 and data.get("hints"):
+            st.info(f"💡 {data['hints'][data['hint_level'] - 1]}")
+
+    with right:
+        with st.expander("📋 表结构", expanded=False):
+            st.code(data.get("schema", ""), language="text")
+
+        with st.form(key=f"form_{exercise_id}"):
+            sql = st.text_area("你的 SQL", height=200, key=f"sql_{exercise_id}", placeholder="SELECT ...")
+            submitted = st.form_submit_button("提交", type="primary")
+
+        if submitted:
+            if not sql.strip():
+                st.warning("先写一句 SQL。")
+            else:
+                result = api.agent_submit(st.session_state.session_id, sql)
+                st.session_state.last_result = result
+                if st.session_state.exercise_data:
+                    st.session_state.exercise_data.update(
+                        {
+                            "attempts": result.get("attempts", 0),
+                            "hint_level": result.get("hint_level", 0),
+                            "hint_level_name": result.get("hint_level_name", ""),
+                        }
+                    )
+                if result.get("match"):
+                    st.session_state.last_hint = None
+                if result.get("match") and exercise_id not in st.session_state.solved:
+                    st.session_state.solved.append(exercise_id)
+                st.rerun()
+
+        cols = st.columns(3)
+        if cols[0].button("要提示", use_container_width=True):
+            hint = api.agent_hint(st.session_state.session_id)
+            st.session_state.last_hint = hint.get("hint") or hint.get("message")
+            if st.session_state.exercise_data:
+                st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
+                st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
+            st.rerun()
+
+        reveal = (st.session_state.last_result or {}).get("reveal_answer", False)
+        if cols[1].button("看答案", use_container_width=True, disabled=not reveal):
+            st.session_state.solution = api.solution(exercise_id)
+            st.rerun()
+
+        if cols[2].button("下一题", use_container_width=True):
+            nxt = (st.session_state.last_result or {}).get("next_exercise_id")
+            if not nxt and exercise_id in ids and ids.index(exercise_id) + 1 < len(ids):
+                nxt = ids[ids.index(exercise_id) + 1]
+            if nxt:
+                jump("练习", nxt)
+            else:
+                st.toast("已经是最后一题了")
+
+    if st.session_state.last_result:
+        st.divider()
+        _result_card(st.session_state.last_result)
+        result = st.session_state.last_result
+        if result.get("match") and result.get("next_exercise_id"):
+            if st.button("➡️ 进入下一题", type="primary"):
+                jump("练习", result["next_exercise_id"])
+
+    if st.session_state.solution:
+        sol = st.session_state.solution
+        with st.expander("📖 参考答案", expanded=True):
+            st.code(sol["reference_sql"], language="sql")
+            st.dataframe(
+                pd.DataFrame(sol["rows"], columns=sol["columns"]), use_container_width=True, hide_index=True
+            )
+
+
+# ---------------- 聊天 ----------------
+
+
+def _ask(text: str) -> None:
+    st.session_state.messages.append({"role": "user", "content": text})
+    try:
+        reply = api.agent_chat(st.session_state.session_id, text)
+        content = reply.get("reply", "")
+    except api.ApiError as exc:
+        content = f"（后端不可用：{exc}）"
+    st.session_state.messages.append({"role": "assistant", "content": content})
+    st.rerun()
+
+
+def page_chat() -> None:
+    data = st.session_state.get("exercise_data") or {}
+    st.subheader("聊天 · 只聊当前这道题")
+    st.caption(f"正在讨论：{st.session_state.exercise_id} · {data.get('topic', '')}")
+    if data.get("question"):
+        st.info(f"当前题目：{data['question']}")
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    quick = st.columns(3)
+    for col, text in zip(quick, ["我的 SQL 错在哪？", "给个提示", "为什么这里要 GROUP BY？"]):
+        if col.button(text, use_container_width=True):
+            _ask(text)
+
+    prompt = st.chat_input("问点什么，比如：为什么这里要连表？")
+    if prompt:
+        _ask(prompt)
+
+
+# ---------------- 面试 ----------------
+
+
+@st.fragment(run_every=1.0)
+def _timer(started_at: float, limit_s: int) -> None:
+    left = max(0, int(limit_s - (time.time() - started_at)))
+    st.metric("⏱ 剩余时间", f"{left // 60:02d}:{left % 60:02d}")
+
+
+def page_interview() -> None:
+    phase = st.session_state.iv_phase
+
+    if phase == "idle":
+        st.subheader("面试模式")
+        st.markdown(
+            """
+- 从 10 道中等/困难题里随机抽 1 道
+- 限时 **15 分钟**
+- 评分：正确性 40 / 效率 20 / 表达 20 / 边界 20
+"""
+        )
+        if st.button("开始面试", type="primary"):
+            st.session_state.iv_data = api.interview_start()
+            st.session_state.iv_started_at = time.time()
+            st.session_state.iv_phase = "running"
+            st.rerun()
+        return
+
+    if phase == "running":
+        data = st.session_state.iv_data or {}
+        top = st.columns([1, 2, 1])
+        with top[0]:
+            _timer(st.session_state.iv_started_at, data.get("time_limit_s", 900))
+        top[1].markdown(f"### 面试题 · {data.get('topic', '')}")
+        if top[2].button("放弃", use_container_width=True):
+            st.session_state.iv_phase = "idle"
+            st.rerun()
+
+        st.markdown(f"**{data.get('question', '')}**")
+        with st.expander("📋 表结构"):
+            st.code(data.get("schema", ""), language="text")
+
+        with st.form("interview_form"):
+            sql = st.text_area("你的 SQL", height=220, key="iv_sql")
+            submitted = st.form_submit_button("提交并评分", type="primary")
+        if submitted:
+            elapsed = time.time() - st.session_state.iv_started_at
+            st.session_state.iv_report = api.interview_submit(data.get("exercise_id", ""), sql, elapsed)
+            st.session_state.iv_phase = "done"
+            st.rerun()
+        return
+
+    report = st.session_state.iv_report or {}
+    st.subheader("面试报告")
+    if not report.get("ok"):
+        st.error(f"评分失败：{(report.get('error') or {}).get('message', '未知错误')}")
+        if st.button("重新开始"):
+            st.session_state.iv_phase = "idle"
+            st.rerun()
+        return
+
+    left, right = st.columns([1, 2], gap="large")
+    with left:
+        st.metric("总分", f"{report['score']} / 100", "通过" if report.get("passed") else "未通过")
+        st.caption(f"用时 {report.get('time_used_s', 0)} 秒 · {report.get('topic', '')}")
+    with right:
+        breakdown = report["breakdown"]
+        for label, key, full in [
+            ("正确性", "correctness", 40),
+            ("效率", "efficiency", 20),
+            ("表达", "expression", 20),
+            ("边界", "edge", 20),
+        ]:
+            st.progress(breakdown[key] / full, text=f"{label} {breakdown[key]} / {full}")
+
+    st.markdown("#### 诊断")
+    notes = report.get("notes", {})
+    for label, key in [("正确性", "correctness"), ("效率", "efficiency"), ("表达", "expression"), ("边界", "edge")]:
+        if notes.get(key):
+            st.markdown(f"- **{label}**：{notes[key]}")
+    st.info(f"建议回看：{report.get('suggest_section', '第 1 节')}")
+
+    with st.expander("📖 参考答案"):
+        st.code(report.get("reference_sql", ""), language="sql")
+
+    cols = st.columns(2)
+    if cols[0].button("再面一次", use_container_width=True):
+        st.session_state.iv_phase = "idle"
+        st.session_state.iv_report = None
+        st.rerun()
+    if cols[1].button("去练习这道题", use_container_width=True):
+        jump("练习", report.get("exercise_id", st.session_state.exercise_id))
+
+
+# ---------------- 入口 ----------------
+
+api_guard()
+
+# 支持深链：?ex=join_03 直接打开某道题
+_qp_ex = st.query_params.get("ex")
+if _qp_ex and _qp_ex in (st.session_state.get("exercise_ids") or []) and st.session_state.get("_qp_applied") != _qp_ex:
+    st.session_state["_qp_applied"] = _qp_ex
+    st.session_state.exercise_id = _qp_ex
+    st.session_state.loaded_for = None
+    st.session_state["_nav_target"] = "练习"
+
+sidebar()
+
+PAGES = {"课程": page_course, "练习": page_practice, "聊天": page_chat, "面试": page_interview}
+PAGES[st.session_state.nav]()

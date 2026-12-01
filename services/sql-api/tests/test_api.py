@@ -1,0 +1,140 @@
+"""API 与沙箱的回归测试：pytest -q"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "services" / "sql-api"))
+
+import main  # noqa: E402
+
+client = TestClient(main.app)
+
+RIGHT_JOIN_01 = (
+    "SELECT u.name, SUM(o.amount) AS total FROM users u "
+    "JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name "
+    "ORDER BY total DESC, u.id ASC"
+)
+
+
+def test_health():
+    resp = client.get("/api/health")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["exercises"] == 20
+
+
+def test_schema():
+    data = client.get("/api/schema").json()
+    assert "users" in data["summary"]
+    assert "order_items" in data["summary"]
+
+
+def test_exercise_hides_reference():
+    data = client.get("/api/exercises/join_01").json()
+    assert data["question"]
+    assert len(data["hints"]) == 3
+    assert "reference_sql" not in data
+
+
+def test_execute_correct():
+    data = client.post("/api/execute", json={"exercise_id": "join_01", "sql": RIGHT_JOIN_01}).json()
+    assert data["ok"] is True
+    assert data["match"] is True
+
+
+def test_execute_wrong_values():
+    data = client.post(
+        "/api/execute",
+        json={"exercise_id": "join_01", "sql": "SELECT name FROM users"},
+    ).json()
+    assert data["ok"] is True
+    assert data["match"] is False
+
+
+def test_execute_unknown_column():
+    data = client.post(
+        "/api/execute",
+        json={"exercise_id": "join_01", "sql": "SELECT nope FROM users"},
+    ).json()
+    assert data["ok"] is False
+    assert data["error"]["type"] == "unknown_column"
+
+
+@pytest.mark.parametrize(
+    "sql,expected",
+    [
+        ("DROP TABLE users", "not_select"),
+        ("DELETE FROM orders", "not_select"),
+        ("UPDATE users SET city='x'", "not_select"),
+        ("INSERT INTO users VALUES(99,'x',NULL,'2024-01-01')", "not_select"),
+        ("PRAGMA query_only=0", "not_select"),
+        ("ATTACH DATABASE 'x.db' AS x", "not_select"),
+        ("VACUUM INTO 'C:/tmp/x.db'", "not_select"),
+        ("SELECT 1; SELECT 2", "multiple_statements"),
+    ],
+)
+def test_blocked_sql(sql, expected):
+    data = client.post("/api/run_sql", json={"sql": sql}).json()
+    assert data["ok"] is False
+    assert data["error"]["type"] == expected
+
+
+def test_timeout_blocked():
+    data = client.post(
+        "/api/run_sql",
+        json={"sql": "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM c"},
+    ).json()
+    assert data["ok"] is False
+    assert data["error"]["type"] == "timeout"
+
+
+def test_solution_returns_reference():
+    data = client.get("/api/exercises/join_03/solution").json()
+    assert "LEFT JOIN" in data["reference_sql"].upper()
+    assert len(data["rows"]) == 2
+
+
+def test_agent_flow():
+    start = client.post("/api/agent/start", json={"session_id": "t1", "exercise_id": "join_03"}).json()
+    assert start["attempts"] == 0
+
+    wrong = client.post(
+        "/api/agent/submit",
+        json={"session_id": "t1", "sql": "SELECT name FROM users"},
+    ).json()
+    assert wrong["match"] is False
+    assert wrong["attempts"] == 1
+
+    right = client.post(
+        "/api/agent/submit",
+        json={
+            "session_id": "t1",
+            "sql": "SELECT u.name FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.id IS NULL ORDER BY u.id",
+        },
+    ).json()
+    assert right["match"] is True
+    assert right["next_exercise_id"] == "join_04"
+
+
+def test_agent_reveals_after_three_attempts():
+    client.post("/api/agent/start", json={"session_id": "t2", "exercise_id": "join_01"})
+    for _ in range(3):
+        data = client.post("/api/agent/submit", json={"session_id": "t2", "sql": "SELECT 1"}).json()
+    assert data["reveal_answer"] is True
+
+
+def test_interview_report():
+    data = client.post(
+        "/api/interview/submit",
+        json={"exercise_id": "join_01", "sql": RIGHT_JOIN_01, "elapsed_s": 30},
+    ).json()
+    assert data["ok"] is True
+    assert data["score"] >= 70
+    assert data["breakdown"]["correctness"] == 40
+    assert data["suggest_section"]
