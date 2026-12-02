@@ -12,7 +12,15 @@ sys.path.insert(0, str(ROOT / "services" / "sql-api"))
 from sandbox import run_sql  # noqa: E402
 
 DATA = ROOT / "services" / "sql-api" / "data" / "exercises.json"
-DISTRIBUTION = {"SELECT / WHERE": 5, "ORDER BY / LIMIT": 3, "GROUP BY / HAVING": 4, "JOIN": 5, "子查询": 3}
+DISTRIBUTION = {
+    "SELECT / WHERE": 7,
+    "ORDER BY / LIMIT": 4,
+    "GROUP BY / HAVING": 7,
+    "JOIN": 8,
+    "子查询": 5,
+    "函数与 CASE": 5,
+}
+TOTAL = sum(DISTRIBUTION.values())
 
 
 def main() -> int:
@@ -20,8 +28,8 @@ def main() -> int:
     exercises = payload["exercises"]
     problems: list[str] = []
 
-    if len(exercises) != 20:
-        problems.append(f"题目数应为 20，实际 {len(exercises)}")
+    if len(exercises) != TOTAL:
+        problems.append(f"题目数应为 {TOTAL}，实际 {len(exercises)}")
 
     ids = [e["id"] for e in exercises]
     if len(set(ids)) != len(ids):
@@ -62,8 +70,8 @@ def main() -> int:
     # ---- 面试题库 ----
     iv_path = ROOT / "services" / "sql-api" / "data" / "interview.json"
     ivs = json.loads(iv_path.read_text(encoding="utf-8"))["questions"]
-    if len(ivs) != 10:
-        problems.append(f"面试题应为 10 道，实际 {len(ivs)}")
+    if len(ivs) != 20:
+        problems.append(f"面试题应为 20 道，实际 {len(ivs)}")
     for q in ivs:
         try:
             r = run_sql(q["reference_sql"])

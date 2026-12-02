@@ -1,7 +1,7 @@
-"""课程正文：8 节，每节都是「原表 -> SQL -> 结果表」，自动运行，不需要用户输入。
+"""课程正文：12 节，每节都是「原表 -> SQL -> 结果表」，自动运行，不需要用户输入。
 
 讲解顺序参考 SQLBolt（概念短、例子小、立刻看到结果），
-示例 SQL 与 20 道练习题**不重复**。
+示例 SQL 与 36 道练习题**不重复**。
 """
 from __future__ import annotations
 
@@ -54,14 +54,12 @@ SELECT 列 FROM 表 WHERE 条件;
         "summary": "多个候选值、区间、模糊匹配。",
         "tables": ["products"],
         "body": """
-**三种常用写法**：
-
 ```sql
 -- 候选值
 SELECT name FROM products WHERE category IN ('办公', '家居');
 -- 区间（包含两端）
 SELECT name FROM orders WHERE amount BETWEEN 100 AND 300;
--- 模糊匹配：% 表示任意多个字符
+-- 模糊匹配
 SELECT name FROM users WHERE name LIKE '王%';
 ```
 
@@ -70,24 +68,45 @@ SELECT name FROM users WHERE name LIKE '王%';
 - `LIKE '王%'` 是“以王开头”，`'%王'` 是“以王结尾”。
 """,
         "sql": "SELECT name, price FROM products WHERE category IN ('办公', '家居');",
-        "exercises": ["select_04"],
+        "exercises": ["select_04", "select_06", "select_07"],
     },
     {
         "key": "s4",
-        "title": "第 4 节 · NULL 与坑",
+        "title": "第 4 节 · DISTINCT 去重",
+        "summary": "一行里重复的值，只留一个。",
+        "tables": ["products"],
+        "body": """
+**一句话**：`DISTINCT` 紧跟在 `SELECT` 后面，对结果行去重。
+
+```sql
+SELECT DISTINCT category FROM products;
+```
+
+- 只对“整行”去重：`SELECT DISTINCT category, price` 是两个字段的组合去重；
+- 想知道“有哪些类目”，就用它；
+- 数据量大时 `DISTINCT` 有开销，能先过滤就先生过。
+
+**常见坑**：`DISTINCT` 不是函数，不能写成 `DISTINCT(category)`。
+""",
+        "sql": "SELECT DISTINCT category FROM products;",
+        "exercises": ["select_04"],
+    },
+    {
+        "key": "s5",
+        "title": "第 5 节 · NULL 与坑",
         "summary": "空值不是 0，也不是空字符串。",
         "tables": ["users"],
         "body": """
 **一句话**：NULL 表示“不知道 / 没填”，它和 0、`''` 都不一样。
 
 ```sql
-SELECT name FROM users WHERE city IS NULL;      -- 空
-SELECT name FROM users WHERE city IS NOT NULL;  -- 非空
+SELECT name FROM users WHERE city IS NULL;
+SELECT name, COALESCE(city, '未填写') AS city FROM users;
 ```
 
 - **不能用** `= NULL` 判断，结果永远不成立；
-- `NOT IN` 的候选里如果有 NULL，整个条件可能一行都匹配不上；
-- 聚合时 `SUM` 会忽略 NULL，`COUNT(*)` 不会。
+- `COALESCE(x, 默认值)` 把 NULL 换成一个可读的值；
+- `NOT IN` 的候选里如果有 NULL，可能一行都匹配不上。
 
 **常见坑**：`WHERE city = ''` 找不到空值，因为 NULL 不等于空字符串。
 """,
@@ -95,8 +114,8 @@ SELECT name FROM users WHERE city IS NOT NULL;  -- 非空
         "exercises": ["select_05"],
     },
     {
-        "key": "s5",
-        "title": "第 5 节 · ORDER BY 与 LIMIT",
+        "key": "s6",
+        "title": "第 6 节 · ORDER BY 与 LIMIT",
         "summary": "排序、取前几名。",
         "tables": ["products"],
         "body": """
@@ -114,11 +133,11 @@ LIMIT 6;
 **常见坑**：只写 `ORDER BY price` 时，价格相同的行顺序是不确定的。
 """,
         "sql": "SELECT name, category, price FROM products ORDER BY category ASC, price DESC LIMIT 6;",
-        "exercises": ["order_01", "order_02", "order_03"],
+        "exercises": ["order_01", "order_02", "order_03", "order_04"],
     },
     {
-        "key": "s6",
-        "title": "第 6 节 · 聚合与 GROUP BY",
+        "key": "s7",
+        "title": "第 7 节 · 聚合与 GROUP BY",
         "summary": "把多行压成一行：COUNT / SUM / AVG。",
         "tables": ["products"],
         "body": """
@@ -132,16 +151,40 @@ GROUP BY category;
 
 - `COUNT(*)` 数行数，`SUM(x)` 求和，`AVG(x)` 求平均；
 - `GROUP BY` 之后的列，要么是分组列，要么是聚合结果；
-- 过滤“组”要用 `HAVING`，不是 `WHERE`。
+- 分组后想再排序，`ORDER BY` 写在 `GROUP BY` 后面。
 
-**常见坑**：`WHERE` 在分组前过滤行，`HAVING` 在分组后过滤组，顺序不能反。
+**常见坑**：`SELECT` 里出现非分组、非聚合的列，结果会不确定。
 """,
         "sql": "SELECT category, COUNT(*) AS cnt FROM products GROUP BY category;",
-        "exercises": ["group_01", "group_02", "group_03", "group_04"],
+        "exercises": ["group_01", "group_02", "group_05", "group_06"],
     },
     {
-        "key": "s7",
-        "title": "第 7 节 · JOIN",
+        "key": "s8",
+        "title": "第 8 节 · HAVING",
+        "summary": "分组之后再过滤。",
+        "tables": ["products"],
+        "body": """
+**一句话**：`WHERE` 过滤行，`HAVING` 过滤组。
+
+```sql
+SELECT category, COUNT(*) AS cnt
+FROM products
+GROUP BY category
+HAVING COUNT(*) >= 4;
+```
+
+- 顺序：`FROM → WHERE → GROUP BY → HAVING → ORDER BY`；
+- `HAVING` 里可以直接用聚合函数；
+- 能在 `WHERE` 过滤的，不要拖到 `HAVING`（性能更好）。
+
+**常见坑**：把聚合条件写进 `WHERE`，会报 “misuse of aggregate”。
+""",
+        "sql": "SELECT category, COUNT(*) AS cnt FROM products GROUP BY category HAVING COUNT(*) >= 4;",
+        "exercises": ["group_03", "group_04", "group_07"],
+    },
+    {
+        "key": "s9",
+        "title": "第 9 节 · JOIN 内连接",
         "summary": "把两张表按关系拼起来。",
         "tables": ["orders", "users"],
         "body": """
@@ -150,22 +193,47 @@ GROUP BY category;
 ```sql
 SELECT o.id, u.name, o.amount
 FROM orders o
-JOIN users u ON u.id = o.user_id;
+JOIN users u ON u.id = o.user_id
+WHERE u.city = '北京';
 ```
 
 - `ON` 写连接条件，通常是“主键 = 外键”；
-- `INNER JOIN` 只保留两边都匹配的行；
-- `LEFT JOIN` 保留左表全部行，右表没匹配的地方是 NULL；
-- 给表起别名（`users u`），写列时用 `u.name` 更清楚。
+- `INNER JOIN` 只保留两边都匹配的行（`JOIN` 默认就是它）；
+- 给表起别名（`users u`），写列时用 `u.name` 更清楚；
+- 连接后可以继续 `WHERE`、`GROUP BY`。
 
-**常见坑**：想找“没有订单的用户”，用 INNER JOIN 会把人直接过滤掉，必须用 LEFT JOIN。
+**常见坑**：忘了写 `ON`，会变成笛卡尔积（行数爆炸）。
 """,
-        "sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 800;",
-        "exercises": ["join_01", "join_02", "join_03", "join_04", "join_05"],
+        "sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '北京';",
+        "exercises": ["join_01", "join_02", "join_06"],
     },
     {
-        "key": "s8",
-        "title": "第 8 节 · 子查询入门",
+        "key": "s10",
+        "title": "第 10 节 · LEFT JOIN",
+        "summary": "保留左表全部行，右表没匹配的填 NULL。",
+        "tables": ["users", "orders"],
+        "body": """
+**一句话**：想找“没有对应记录”的行，用 LEFT JOIN。
+
+```sql
+SELECT u.city, COUNT(o.id) AS orders
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id
+GROUP BY u.city;
+```
+
+- 左表（users）每一行都保留；
+- 右表没匹配到时是 NULL，所以 `COUNT(o.id)` 会是 0（`COUNT(*)` 不会）；
+- 筛“没匹配的”用 `WHERE o.id IS NULL`。
+
+**常见坑**：把右表的过滤条件写在 `WHERE` 里，会把 NULL 行又过滤掉，等于变回 INNER JOIN。
+""",
+        "sql": "SELECT u.city, COUNT(o.id) AS orders FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.city;",
+        "exercises": ["join_03", "join_04", "join_08"],
+    },
+    {
+        "key": "s11",
+        "title": "第 11 节 · 子查询入门",
         "summary": "把一条查询的结果，当成另一条查询的条件。",
         "tables": ["users", "orders"],
         "body": """
@@ -184,7 +252,34 @@ WHERE id IN (SELECT user_id FROM orders WHERE amount > 500);
 **常见坑**：子查询返回多行却用 `=` 比较，会报错或结果不对。
 """,
         "sql": "SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE amount > 900);",
-        "exercises": ["sub_01", "sub_02", "sub_03"],
+        "exercises": ["sub_01", "sub_02", "sub_03", "sub_04", "sub_05"],
+    },
+    {
+        "key": "s12",
+        "title": "第 12 节 · CASE WHEN 与常用函数",
+        "summary": "在 SQL 里写 if/else，做分档和格式化。",
+        "tables": ["orders"],
+        "body": """
+**一句话**：`CASE WHEN ... THEN ... ELSE ... END` 相当于 SQL 里的 if/else。
+
+```sql
+SELECT id, amount,
+       CASE WHEN amount >= 500 THEN '大额'
+            WHEN amount >= 200 THEN '中额'
+            ELSE '小额' END AS bucket
+FROM orders
+ORDER BY id
+LIMIT 10;
+```
+
+- 条件从上往下判断，命中就停，所以大的写前面；
+- 常配合 `GROUP BY` 做分桶统计；
+- 常用函数：`ROUND(x, n)`、`substr(s, 1, 7)` 取月份、`COALESCE(x, 默认值)`。
+
+**常见坑**：忘了写 `END`，或者把 `ELSE` 写在 `WHEN` 前面。
+""",
+        "sql": "SELECT id, amount, CASE WHEN amount >= 500 THEN '大额' WHEN amount >= 200 THEN '中额' ELSE '小额' END AS bucket FROM orders ORDER BY id LIMIT 10;",
+        "exercises": ["func_01", "func_02", "func_03", "func_04", "func_05"],
     },
 ]
 

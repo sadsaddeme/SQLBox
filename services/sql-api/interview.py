@@ -10,6 +10,7 @@ import random
 from pathlib import Path
 
 import comparator
+import question_agent
 import sandbox
 from sandbox import SandboxError
 
@@ -36,8 +37,8 @@ def load(force: bool = False) -> list[dict]:
 
     payload = json.loads(DATA.read_text(encoding="utf-8"))
     bank = payload["questions"]
-    if len(bank) != 10:
-        raise RuntimeError(f"面试题库应为 10 题，实际 {len(bank)}")
+    if len(bank) < 20:
+        raise RuntimeError(f"面试题库应至少 20 题，实际 {len(bank)}")
     if len({q['id'] for q in bank}) != len(bank):
         raise RuntimeError("面试题 id 有重复")
 
@@ -131,7 +132,13 @@ def _score_edge(sql: str) -> tuple[int, str]:
 
 
 def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
-    question = get(question_id)
+    generated = question_agent.get(question_id)
+    if generated:
+        question = generated
+        expected = generated["expected"]
+    else:
+        question = get(question_id)
+        expected = _expected[question_id]
     try:
         result = sandbox.run_sql(sql)
     except SandboxError as exc:
@@ -147,7 +154,6 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
             "breakdown": {"correctness": 0, "efficiency": 0, "expression": 0, "edge": 0},
         }
 
-    expected = _expected[question_id]
     cmp_result = comparator.compare(
         expected["columns"], expected["rows"], result["columns"], result["rows"], order_matters=False
     )

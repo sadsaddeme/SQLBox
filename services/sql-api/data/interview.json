@@ -71,6 +71,76 @@
       "difficulty": 3,
       "question": "找出订单总额高于全站平均订单金额的用户，返回姓名、总额、以及超出平均值的差额，按差额降序。",
       "reference_sql": "WITH t AS (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) SELECT u.name, t.total, ROUND(t.total - (SELECT AVG(amount) FROM orders), 2) AS diff FROM t JOIN users u ON u.id = t.user_id WHERE t.total > (SELECT AVG(amount) FROM orders) ORDER BY diff DESC, u.id;"
+    },
+    {
+      "id": "iv_11",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "给各城市的订单数排名（订单多的名次靠前，并列同名次），返回城市、订单数、名次。",
+      "reference_sql": "SELECT u.city, COUNT(*) AS orders, RANK() OVER (ORDER BY COUNT(*) DESC) AS rnk FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY rnk, u.city;"
+    },
+    {
+      "id": "iv_12",
+      "topic": "聚合",
+      "difficulty": 3,
+      "question": "计算各商品类目的销售额占全部销售额的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT p.category, ROUND(100.0 * SUM(oi.quantity * p.price) / (SELECT SUM(oi2.quantity * p2.price) FROM order_items oi2 JOIN products p2 ON p2.id = oi2.product_id), 2) AS pct FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.category ORDER BY pct DESC;"
+    },
+    {
+      "id": "iv_13",
+      "topic": "窗口函数",
+      "difficulty": 2,
+      "question": "查询每个用户的首单金额，按用户 id 升序。",
+      "reference_sql": "WITH t AS (SELECT user_id, amount, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, id) AS rn FROM orders) SELECT u.name, t.amount AS first_amount FROM users u JOIN t ON t.user_id = u.id AND t.rn = 1 ORDER BY u.id;"
+    },
+    {
+      "id": "iv_14",
+      "topic": "对比分析",
+      "difficulty": 3,
+      "question": "计算每个用户的订单总额，以及它是有订单用户平均总额的多少倍（保留 2 位小数），按倍数降序。",
+      "reference_sql": "WITH t AS (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) SELECT u.name, t.total, ROUND(1.0 * t.total / (SELECT AVG(total) FROM t), 2) AS ratio FROM t JOIN users u ON u.id = t.user_id ORDER BY ratio DESC, u.id;"
+    },
+    {
+      "id": "iv_15",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "按金额从高到低排列订单，计算每笔订单的金额以及到它为止的累计占比（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH t AS (SELECT id, amount FROM orders ORDER BY amount DESC, id) SELECT id, amount, ROUND(100.0 * SUM(amount) OVER (ORDER BY amount DESC, id) / (SELECT SUM(amount) FROM orders), 2) AS cum_pct FROM t ORDER BY amount DESC, id;"
+    },
+    {
+      "id": "iv_16",
+      "topic": "对比分析",
+      "difficulty": 2,
+      "question": "对比每个城市的平均订单金额和全站平均订单金额（都保留 2 位小数），按城市平均金额降序。",
+      "reference_sql": "SELECT u.city, ROUND(AVG(o.amount), 2) AS city_avg, ROUND((SELECT AVG(amount) FROM orders), 2) AS overall_avg FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY city_avg DESC;"
+    },
+    {
+      "id": "iv_17",
+      "topic": "日期函数",
+      "difficulty": 2,
+      "question": "按月统计新增用户数（按注册时间），按月份升序。",
+      "reference_sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS new_users FROM users GROUP BY ym ORDER BY ym;"
+    },
+    {
+      "id": "iv_18",
+      "topic": "聚合",
+      "difficulty": 2,
+      "question": "统计每个商品在多少条订单明细中出现过（购买次数），按次数降序。",
+      "reference_sql": "SELECT p.name, COUNT(*) AS times FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.id, p.name ORDER BY times DESC, p.id;"
+    },
+    {
+      "id": "iv_19",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "查询每个用户相邻两笔订单之间间隔多少天（跳过第一笔），按用户 id、下单时间排序。",
+      "reference_sql": "WITH t AS (SELECT user_id, created_at, LAG(created_at) OVER (PARTITION BY user_id ORDER BY created_at, id) AS prev FROM orders) SELECT u.name, t.created_at, CAST(julianday(t.created_at) - julianday(t.prev) AS INTEGER) AS gap_days FROM t JOIN users u ON u.id = t.user_id WHERE t.prev IS NOT NULL ORDER BY u.id, t.created_at;"
+    },
+    {
+      "id": "iv_20",
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "查询价格高于所属类目平均价格的商品，返回商品名、类目、价格，按类目、价格降序。",
+      "reference_sql": "SELECT p.name, p.category, p.price FROM products p WHERE p.price > (SELECT AVG(p2.price) FROM products p2 WHERE p2.category = p.category) ORDER BY p.category, p.price DESC;"
     }
   ]
 }

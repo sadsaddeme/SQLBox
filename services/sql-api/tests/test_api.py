@@ -26,7 +26,8 @@ def test_health():
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["exercises"] == 20
+    assert data["exercises"] == 36
+    assert data["interview"] == 20
 
 
 def test_schema():
@@ -151,4 +152,4 @@ def test_interview_bank_is_10():
     from fastapi.testclient import TestClient
 
     resp = TestClient(main.app).get("/api/health").json()
-    assert resp["interview"] == 10
+    assert resp["interview"] == 20

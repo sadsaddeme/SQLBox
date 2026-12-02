@@ -12,6 +12,7 @@ import comparator
 import exercises
 import interview
 import llm
+import question_agent
 import sandbox
 from sandbox import SandboxError
 
@@ -56,6 +57,7 @@ class SessionIn(BaseModel):
 class ChatIn(BaseModel):
     session_id: str
     message: str = Field(min_length=1, max_length=1000)
+    context: str | None = Field(default=None, max_length=4000)
 
 
 class InterviewStartIn(BaseModel):
@@ -173,7 +175,7 @@ def agent_hint(body: SessionIn) -> dict:
 
 @app.post("/api/agent/chat")
 def agent_chat(body: ChatIn) -> dict:
-    return coach.chat(body.session_id, body.message)
+    return coach.chat(body.session_id, body.message, body.context)
 
 
 # ---------- 面试 ----------
@@ -182,6 +184,29 @@ def agent_chat(body: ChatIn) -> dict:
 @app.post("/api/interview/start")
 def interview_start(body: InterviewStartIn) -> dict:
     return interview.start(body.exercise_id)
+
+
+@app.post("/api/interview/generate")
+def interview_generate() -> dict:
+    """出题 agent：按当前数据现场生成一道题，校验通过才返回。"""
+    import time
+
+    item = question_agent.generate()
+    if not item:
+        return {"ok": False, "error": {"type": "generate_failed", "message": "生成失败，再试一次。"}}
+    return {
+        "ok": True,
+        "exercise_id": item["id"],
+        "question": item["question"],
+        "topic": item["topic"],
+        "difficulty": item["difficulty"],
+        "schema": sandbox.schema_summary(),
+        "time_limit_s": interview.TIME_LIMIT_S,
+        "started_at": time.time(),
+        "total_score": 100,
+        "pass_score": interview.PASS_SCORE,
+        "generated": True,
+    }
 
 
 @app.post("/api/interview/submit")

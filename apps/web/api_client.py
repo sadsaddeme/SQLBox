@@ -74,12 +74,19 @@ def agent_hint(session_id: str) -> dict:
     return post("/api/agent/hint", {"session_id": session_id})
 
 
-def agent_chat(session_id: str, message: str) -> dict:
-    return post("/api/agent/chat", {"session_id": session_id, "message": message})
+def agent_chat(session_id: str, message: str, context: str | None = None) -> dict:
+    payload: dict = {"session_id": session_id, "message": message}
+    if context:
+        payload["context"] = context
+    return post("/api/agent/chat", payload)
 
 
 def interview_start(exercise_id: str | None = None) -> dict:
     return post("/api/interview/start", {"exercise_id": exercise_id})
+
+
+def interview_generate() -> dict:
+    return post("/api/interview/generate", {})
 
 
 def interview_submit(exercise_id: str, sql: str, elapsed_s: float) -> dict:

@@ -29,6 +29,8 @@ defaults = {
     "solved": [],
     "messages": [],
     "course_example_result": None,
+    "course_chats": {},
+    "practice_chats": {},
     "iv_phase": "idle",
     "iv_data": None,
     "iv_started_at": 0.0,
@@ -81,7 +83,8 @@ def sidebar() -> None:
 
         st.divider()
         solved = len(st.session_state.solved)
-        st.progress(min(solved / 20, 1.0), text=f"已通过 {solved} / 20 题")
+        total = len(st.session_state.get("exercise_ids") or []) or 36
+        st.progress(min(solved / max(total, 1), 1.0), text=f"已通过 {solved} / {total} 题")
         info = st.session_state.get("api_info") or {}
         st.caption(f"题库 {info.get('exercises', '?')} 题 · 模型 {info.get('llm', '?')}")
         if st.button("重置本次进度", use_container_width=True):
@@ -109,7 +112,7 @@ def _course_result(sql: str) -> dict:
 
 
 def page_course() -> None:
-    st.subheader("课程 · 8 节 · 每节都是「原表 → SQL → 结果」")
+    st.subheader(f"课程 · {len(course_content.SECTIONS)} 节 · 每节都是「原表 → SQL → 结果」")
     sections = course_content.SECTIONS
     labels = [s["title"] for s in sections]
     current = st.radio(
@@ -167,6 +170,25 @@ def page_course() -> None:
             st.caption(f"{result['row_count']} 行 · 自动运行，不需要你输入")
         else:
             st.error((result.get("error") or {}).get("message", "执行失败"))
+
+        st.markdown("#### ④ 问这一节")
+        chats = st.session_state.course_chats.setdefault(section["key"], [])
+        for item in chats[-4:]:
+            who = "你" if item["role"] == "user" else "教练"
+            st.markdown(f"**{who}**：{item['content']}")
+        with st.form(key=f"ask_course_{section['key']}", clear_on_submit=True):
+            question = st.text_input(
+                "这一节哪里不懂？",
+                label_visibility="collapsed",
+                placeholder="比如：为什么这里要 GROUP BY？",
+            )
+            asked = st.form_submit_button("发送")
+        if asked and question.strip():
+            context = f"{section['title']}\n{section['body'][:300]}\n示例 SQL：{section['sql']}"
+            reply = api.agent_chat(st.session_state.session_id, question, context=context)
+            chats.append({"role": "user", "content": question})
+            chats.append({"role": "assistant", "content": reply.get("reply", "")})
+            st.rerun()
 
 
 # ---------------- 练习 ----------------
@@ -308,6 +330,44 @@ def page_practice() -> None:
             else:
                 st.toast("已经是最后一题了")
 
+        with st.expander("💬 问教练（每题最多 3 级提示）", expanded=False):
+            chats = st.session_state.practice_chats.setdefault(exercise_id, [])
+            for item in chats[-4:]:
+                who = "你" if item["role"] == "user" else "教练"
+                st.markdown(f"**{who}**：{item['content']}")
+
+            ask_cols = st.columns(2)
+            if ask_cols[0].button("给个提示", key=f"ask_hint_{exercise_id}", use_container_width=True):
+                hint = api.agent_hint(st.session_state.session_id)
+                text = hint.get("hint") or hint.get("message") or ""
+                chats.append({"role": "user", "content": "给个提示"})
+                chats.append(
+                    {"role": "assistant", "content": f"（第 {hint.get('hint_level', 1)} 级）{text}"}
+                )
+                if st.session_state.exercise_data:
+                    st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
+                    st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
+                st.rerun()
+
+            if ask_cols[1].button("我错在哪", key=f"ask_err_{exercise_id}", use_container_width=True):
+                reply = api.agent_chat(st.session_state.session_id, "我错在哪？")
+                chats.append({"role": "user", "content": "我错在哪？"})
+                chats.append({"role": "assistant", "content": reply.get("reply", "")})
+                st.rerun()
+
+            with st.form(key=f"ask_form_{exercise_id}", clear_on_submit=True):
+                question = st.text_input(
+                    "问点什么",
+                    label_visibility="collapsed",
+                    placeholder="比如：为什么这里要 LEFT JOIN？",
+                )
+                sent = st.form_submit_button("发送")
+            if sent and question.strip():
+                reply = api.agent_chat(st.session_state.session_id, question)
+                chats.append({"role": "user", "content": question})
+                chats.append({"role": "assistant", "content": reply.get("reply", "")})
+                st.rerun()
+
     if st.session_state.last_result:
         st.divider()
         _result_card(st.session_state.last_result)
@@ -376,16 +436,27 @@ def page_interview() -> None:
         st.subheader("面试模式")
         st.markdown(
             """
-- 从 10 道中等/困难题里随机抽 1 道
+- 从 **20 道真实面试题**里随机抽 1 道（窗口函数 / 复购率 / 环比 / 客单价…）
+- 也可以让 **出题 agent 按当前数据现场生成**一道
 - 限时 **15 分钟**
 - 评分：正确性 40 / 效率 20 / 表达 20 / 边界 20
 """
         )
-        if st.button("开始面试", type="primary"):
+        actions = st.columns(2)
+        if actions[0].button("开始面试（题库随机）", type="primary", use_container_width=True):
             st.session_state.iv_data = api.interview_start()
             st.session_state.iv_started_at = time.time()
             st.session_state.iv_phase = "running"
             st.rerun()
+        if actions[1].button("🤖 AI 生成一道题", use_container_width=True):
+            generated = api.interview_generate()
+            if generated.get("ok"):
+                st.session_state.iv_data = generated
+                st.session_state.iv_started_at = time.time()
+                st.session_state.iv_phase = "running"
+                st.rerun()
+            else:
+                st.warning((generated.get("error") or {}).get("message", "生成失败，再试一次。"))
         return
 
     if phase == "running":
@@ -393,7 +464,9 @@ def page_interview() -> None:
         top = st.columns([1, 2, 1])
         with top[0]:
             _timer(st.session_state.iv_started_at, data.get("time_limit_s", 900))
-        top[1].markdown(f"### 面试题 · {data.get('topic', '')}")
+        top[1].markdown(
+            f"### 面试题 · {data.get('topic', '')}" + ("（AI 生成）" if data.get("generated") else "")
+        )
         if top[2].button("放弃", use_container_width=True):
             st.session_state.iv_phase = "idle"
             st.rerun()

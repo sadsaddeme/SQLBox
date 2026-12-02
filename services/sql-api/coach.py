@@ -212,11 +212,41 @@ CHAT_SYSTEM = (
     "不超过 150 字。"
 )
 
+COURSE_SYSTEM = (
+    "你是 SQLBox 的课程助教。只回答与当前这一节课程内容相关的问题，"
+    "可以解释概念、拆解示例 SQL、指出常见坑；不要整段重写课程，不要给完整题目答案。"
+    "一次说清一件事，不超过 150 字。"
+)
 
-def chat(session_id: str, message: str) -> dict:
+HINT_WORDS = ("提示", "hint", "给点", "不会", "卡住", "没思路", "不知道怎么")
+
+
+def chat(session_id: str, message: str, context: str | None = None) -> dict:
     session = get_session(session_id)
+
+    # 课程内嵌问答：不涉及题目状态，不消耗提示等级
+    if context:
+        session.messages.append({"role": "user", "content": message})
+        reply = None
+        if llm.enabled():
+            user = f"当前学习内容：\n{context}\n\n学生问题：{message}"
+            reply = llm.complete(COURSE_SYSTEM, user, temperature=0.5, max_tokens=400)
+        if not reply:
+            reply = (
+                f"这一节是「{context.splitlines()[0][:30]}」。"
+                "先看上面的 ①原始表 → ②示例 SQL → ③运行结果，对照每一列是怎么来的；"
+                "如果哪一句看不懂，把那一句贴给我，我逐句解释。"
+            )
+        session.messages.append({"role": "assistant", "content": reply})
+        return _payload(session, ok=True, reply=reply, source="llm" if llm.enabled() else "rule")
+
     ex = exercises.get(session.exercise_id)
     session.messages.append({"role": "user", "content": message})
+
+    # 练习内问“给个提示”也走同一套等级：每问一次升一级，最多 3 级
+    low = message.lower()
+    if any(w in message for w in HINT_WORDS) or "hint" in low:
+        session.hint_level = min(session.hint_level + 1, MAX_ATTEMPTS)
 
     if llm.enabled():
         history = "\n".join(f"{m['role']}: {m['content']}" for m in session.messages[-6:])
