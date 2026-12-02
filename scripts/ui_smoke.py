@@ -81,15 +81,16 @@ def main() -> int:
         page.locator('label:has-text("面试")').first.click()
         wait(page, 2500)
         page.get_by_role("button", name="开始面试").first.click()
-        wait(page, 3000)
+        wait(page, 3500)
         shot(page, "07-interview.png")
 
-        page.locator("textarea").last.fill(
-            "SELECT u.name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id "
-            "GROUP BY u.id, u.name HAVING SUM(o.amount) > 500 ORDER BY total DESC, u.id ASC"
-        )
-        page.get_by_role("button", name="提交并评分").first.click()
-        wait(page, 3500)
+        tabs = page.get_by_role("tab")
+        for i in range(tabs.count()):
+            tabs.nth(i).click()
+            wait(page, 600)
+            page.locator("textarea:visible").first.fill("SELECT 1")
+        page.get_by_role("button", name="提交全部并评分").first.click()
+        wait(page, 4000)
         shot(page, "08-interview-report.png")
 
         browser.close()

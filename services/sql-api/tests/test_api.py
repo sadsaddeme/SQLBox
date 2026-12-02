@@ -26,8 +26,8 @@ def test_health():
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["exercises"] == 36
-    assert data["interview"] == 20
+    assert data["exercises"] >= 100
+    assert data["interview"] >= 150
 
 
 def test_schema():
@@ -152,4 +152,16 @@ def test_interview_bank_is_10():
     from fastapi.testclient import TestClient
 
     resp = TestClient(main.app).get("/api/health").json()
-    assert resp["interview"] == 20
+    assert resp["interview"] >= 150
+
+
+def test_interview_round():
+    start = client.post("/api/interview/round/start", json={}).json()
+    assert len(start["questions"]) == 3
+    assert sorted(q["difficulty"] for q in start["questions"]) == [1, 2, 3]
+
+    answers = [{"exercise_id": q["exercise_id"], "sql": "SELECT 1"} for q in start["questions"]]
+    report = client.post("/api/interview/round/submit", json={"answers": answers}).json()
+    assert report["ok"] is True
+    assert report["count"] == 3
+    assert "average" in report

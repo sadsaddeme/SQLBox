@@ -12,15 +12,15 @@ sys.path.insert(0, str(ROOT / "services" / "sql-api"))
 from sandbox import run_sql  # noqa: E402
 
 DATA = ROOT / "services" / "sql-api" / "data" / "exercises.json"
-DISTRIBUTION = {
-    "SELECT / WHERE": 7,
-    "ORDER BY / LIMIT": 4,
-    "GROUP BY / HAVING": 7,
-    "JOIN": 8,
-    "子查询": 5,
-    "函数与 CASE": 5,
+MIN_PER_TOPIC = {
+    "SELECT / WHERE": 20,
+    "ORDER BY / LIMIT": 10,
+    "GROUP BY / HAVING": 15,
+    "JOIN": 18,
+    "子查询": 10,
+    "函数与 CASE": 8,
 }
-TOTAL = sum(DISTRIBUTION.values())
+TOTAL = 100
 
 
 def main() -> int:
@@ -28,17 +28,17 @@ def main() -> int:
     exercises = payload["exercises"]
     problems: list[str] = []
 
-    if len(exercises) != TOTAL:
-        problems.append(f"题目数应为 {TOTAL}，实际 {len(exercises)}")
+    if len(exercises) < TOTAL:
+        problems.append(f"题目数应不少于 {TOTAL}，实际 {len(exercises)}")
 
     ids = [e["id"] for e in exercises]
     if len(set(ids)) != len(ids):
         problems.append("id 有重复")
 
     dist = Counter(e["topic"] for e in exercises)
-    for topic, want in DISTRIBUTION.items():
-        if dist.get(topic, 0) != want:
-            problems.append(f"分布不对：{topic} 应为 {want}，实际 {dist.get(topic, 0)}")
+    for topic, want in MIN_PER_TOPIC.items():
+        if dist.get(topic, 0) < want:
+            problems.append(f"分布不足：{topic} 至少 {want}，实际 {dist.get(topic, 0)}")
 
     print(f"{'id':10s} {'topic':18s} {'diff':4s} {'rows':5s} {'cols':4s} {'ms':5s}  ok")
     for e in exercises:
@@ -70,8 +70,11 @@ def main() -> int:
     # ---- 面试题库 ----
     iv_path = ROOT / "services" / "sql-api" / "data" / "interview.json"
     ivs = json.loads(iv_path.read_text(encoding="utf-8"))["questions"]
-    if len(ivs) != 20:
-        problems.append(f"面试题应为 20 道，实际 {len(ivs)}")
+    if len(ivs) < 150:
+        problems.append(f"面试题应不少于 150 道，实际 {len(ivs)}")
+    levels = {q.get("difficulty") for q in ivs}
+    if not {1, 2, 3}.issubset(levels):
+        problems.append(f"面试题难度档不全：{sorted(levels)}")
     for q in ivs:
         try:
             r = run_sql(q["reference_sql"])
@@ -80,7 +83,6 @@ def main() -> int:
             continue
         if r["row_count"] == 0:
             problems.append(f"{q['id']}: 面试题结果为空")
-        print(f"{q['id']:10s} {q['topic']:8s} {q['difficulty']:^4d} {r['row_count']:^5d} {len(r['columns']):^4d}  ok")
 
     print()
     if problems:

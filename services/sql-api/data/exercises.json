@@ -55,6 +55,201 @@
       ]
     },
     {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询价格高于 50 的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > 50;",
+      "hints": [
+        "WHERE 用来过滤行。",
+        "条件写成 price > 50。",
+        "SELECT name, price FROM products WHERE 条件。"
+      ],
+      "order_matters": false,
+      "id": "select_08"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询价格高于 200 的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > 200;",
+      "hints": [
+        "WHERE 用来过滤行。",
+        "条件写成 price > 200。",
+        "SELECT name, price FROM products WHERE 条件。"
+      ],
+      "order_matters": false,
+      "id": "select_09"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询价格高于 300 的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > 300;",
+      "hints": [
+        "WHERE 用来过滤行。",
+        "条件写成 price > 300。",
+        "SELECT name, price FROM products WHERE 条件。"
+      ],
+      "order_matters": false,
+      "id": "select_10"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询价格高于 500 的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > 500;",
+      "hints": [
+        "WHERE 用来过滤行。",
+        "条件写成 price > 500。",
+        "SELECT name, price FROM products WHERE 条件。"
+      ],
+      "order_matters": false,
+      "id": "select_11"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询金额不低于 100 的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount >= 100;",
+      "hints": [
+        "过滤行用 WHERE。",
+        "条件是 amount >= 100。",
+        "SELECT id, amount FROM orders WHERE amount >= X。"
+      ],
+      "order_matters": false,
+      "id": "select_12"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询金额不低于 200 的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount >= 200;",
+      "hints": [
+        "过滤行用 WHERE。",
+        "条件是 amount >= 200。",
+        "SELECT id, amount FROM orders WHERE amount >= X。"
+      ],
+      "order_matters": false,
+      "id": "select_13"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询金额不低于 300 的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount >= 300;",
+      "hints": [
+        "过滤行用 WHERE。",
+        "条件是 amount >= 300。",
+        "SELECT id, amount FROM orders WHERE amount >= X。"
+      ],
+      "order_matters": false,
+      "id": "select_14"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询金额不低于 500 的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount >= 500;",
+      "hints": [
+        "过滤行用 WHERE。",
+        "条件是 amount >= 500。",
+        "SELECT id, amount FROM orders WHERE amount >= X。"
+      ],
+      "order_matters": false,
+      "id": "select_15"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询城市为「北京」的用户姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users WHERE city = '北京';",
+      "hints": [
+        "条件过滤用 WHERE。",
+        "城市列是 city，值是「北京」。",
+        "WHERE city = '北京'。"
+      ],
+      "order_matters": false,
+      "id": "select_19"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询城市为「上海」的用户姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users WHERE city = '上海';",
+      "hints": [
+        "条件过滤用 WHERE。",
+        "城市列是 city，值是「上海」。",
+        "WHERE city = '上海'。"
+      ],
+      "order_matters": false,
+      "id": "select_20"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询城市为「深圳」的用户姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users WHERE city = '深圳';",
+      "hints": [
+        "条件过滤用 WHERE。",
+        "城市列是 city，值是「深圳」。",
+        "WHERE city = '深圳'。"
+      ],
+      "order_matters": false,
+      "id": "select_21"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询城市为「杭州」的用户姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users WHERE city = '杭州';",
+      "hints": [
+        "条件过滤用 WHERE。",
+        "城市列是 city，值是「杭州」。",
+        "WHERE city = '杭州'。"
+      ],
+      "order_matters": false,
+      "id": "select_22"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询「电子」类目下所有商品的名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE category = '电子';",
+      "hints": [
+        "类目列是 category。",
+        "条件 category = '电子'。",
+        "WHERE category = '电子'。"
+      ],
+      "order_matters": false,
+      "id": "select_24"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询「办公」类目下所有商品的名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE category = '办公';",
+      "hints": [
+        "类目列是 category。",
+        "条件 category = '办公'。",
+        "WHERE category = '办公'。"
+      ],
+      "order_matters": false,
+      "id": "select_25"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询「家居」类目下所有商品的名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE category = '家居';",
+      "hints": [
+        "类目列是 category。",
+        "条件 category = '家居'。",
+        "WHERE category = '家居'。"
+      ],
+      "order_matters": false,
+      "id": "select_26"
+    },
+    {
       "id": "select_05",
       "topic": "SELECT / WHERE",
       "difficulty": 2,
@@ -68,6 +263,123 @@
       ]
     },
     {
+      "id": "select_06",
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "order_matters": false,
+      "question": "查询价格在 100 到 300 之间（含两端）的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price BETWEEN 100 AND 300;",
+      "hints": [
+        "区间条件可以用 BETWEEN。",
+        "BETWEEN 的两个端点都包含在内。",
+        "WHERE price BETWEEN 100 AND 300。"
+      ]
+    },
+    {
+      "id": "select_07",
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "order_matters": false,
+      "question": "查询姓名以「王」开头的用户姓名和城市。",
+      "reference_sql": "SELECT name, city FROM users WHERE name LIKE '王%';",
+      "hints": [
+        "模糊匹配用 LIKE。",
+        "% 代表任意多个字符。",
+        "WHERE name LIKE '王%'。"
+      ]
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询金额在 50 到 150 之间（含两端）的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount BETWEEN 50 AND 150;",
+      "hints": [
+        "区间用 BETWEEN。",
+        "BETWEEN 包含两端。",
+        "WHERE amount BETWEEN 50 AND 150。"
+      ],
+      "order_matters": false,
+      "id": "select_16"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询金额在 200 到 400 之间（含两端）的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount BETWEEN 200 AND 400;",
+      "hints": [
+        "区间用 BETWEEN。",
+        "BETWEEN 包含两端。",
+        "WHERE amount BETWEEN 200 AND 400。"
+      ],
+      "order_matters": false,
+      "id": "select_17"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询金额在 400 到 700 之间（含两端）的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount BETWEEN 400 AND 700;",
+      "hints": [
+        "区间用 BETWEEN。",
+        "BETWEEN 包含两端。",
+        "WHERE amount BETWEEN 400 AND 700。"
+      ],
+      "order_matters": false,
+      "id": "select_18"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询 2024-02-01 及以后注册的用户姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users WHERE created_at >= '2024-02-01';",
+      "hints": [
+        "日期按字符串比较。",
+        "条件是 created_at >= '2024-02-01'。",
+        "WHERE created_at >= 'YYYY-MM-DD'。"
+      ],
+      "order_matters": false,
+      "id": "select_23"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询姓名以「王」开头的用户姓名。",
+      "reference_sql": "SELECT name FROM users WHERE name LIKE '王%';",
+      "hints": [
+        "模糊匹配用 LIKE。",
+        "% 表示任意多个字符。",
+        "WHERE name LIKE '王%'。"
+      ],
+      "order_matters": false,
+      "id": "select_27"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询姓名以「李」开头的用户姓名。",
+      "reference_sql": "SELECT name FROM users WHERE name LIKE '李%';",
+      "hints": [
+        "模糊匹配用 LIKE。",
+        "% 表示任意多个字符。",
+        "WHERE name LIKE '李%'。"
+      ],
+      "order_matters": false,
+      "id": "select_28"
+    },
+    {
+      "topic": "SELECT / WHERE",
+      "difficulty": 2,
+      "question": "查询姓名以「张」开头的用户姓名。",
+      "reference_sql": "SELECT name FROM users WHERE name LIKE '张%';",
+      "hints": [
+        "模糊匹配用 LIKE。",
+        "% 表示任意多个字符。",
+        "WHERE name LIKE '张%'。"
+      ],
+      "order_matters": false,
+      "id": "select_29"
+    },
+    {
       "id": "order_01",
       "topic": "ORDER BY / LIMIT",
       "difficulty": 1,
@@ -79,6 +391,58 @@
         "只要前 5 行，用 LIMIT 5。",
         "关键写法：ORDER BY price DESC, id ASC LIMIT 5。"
       ]
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 1,
+      "question": "查询价格最高的 3 个商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products ORDER BY price DESC, id ASC LIMIT 3;",
+      "hints": [
+        "排序用 ORDER BY。",
+        "从高到低是 DESC。",
+        "ORDER BY price DESC LIMIT 3。"
+      ],
+      "order_matters": true,
+      "id": "order_05"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 1,
+      "question": "查询价格最低的 5 个商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products ORDER BY price ASC, id ASC LIMIT 5;",
+      "hints": [
+        "从低到高是 ASC。",
+        "取前几行用 LIMIT。",
+        "ORDER BY price ASC LIMIT 5。"
+      ],
+      "order_matters": true,
+      "id": "order_06"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 1,
+      "question": "查询价格最高的 7 个商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products ORDER BY price DESC, id ASC LIMIT 7;",
+      "hints": [
+        "排序用 ORDER BY。",
+        "从高到低是 DESC。",
+        "ORDER BY price DESC LIMIT 7。"
+      ],
+      "order_matters": true,
+      "id": "order_07"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 1,
+      "question": "查询价格最低的 7 个商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products ORDER BY price ASC, id ASC LIMIT 7;",
+      "hints": [
+        "从低到高是 ASC。",
+        "取前几行用 LIMIT。",
+        "ORDER BY price ASC LIMIT 7。"
+      ],
+      "order_matters": true,
+      "id": "order_08"
     },
     {
       "id": "order_02",
@@ -107,6 +471,71 @@
       ]
     },
     {
+      "id": "order_04",
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 2,
+      "order_matters": true,
+      "question": "查询价格最低的 3 个商品的名称和价格；价格相同时按 id 升序。",
+      "reference_sql": "SELECT name, price FROM products ORDER BY price ASC, id ASC LIMIT 3;",
+      "hints": [
+        "最低价是升序 ASC。",
+        "并列时加 id 兜底。",
+        "ORDER BY price ASC, id ASC LIMIT 3。"
+      ]
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 2,
+      "question": "查询金额最高的 3 笔订单的 id、用户 id 和金额。",
+      "reference_sql": "SELECT id, user_id, amount FROM orders ORDER BY amount DESC, id ASC LIMIT 3;",
+      "hints": [
+        "按金额降序。",
+        "并列时用 id 兜底。",
+        "ORDER BY amount DESC, id ASC LIMIT 3。"
+      ],
+      "order_matters": true,
+      "id": "order_09"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 2,
+      "question": "查询最近注册的 3 个用户的姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users ORDER BY created_at DESC, id ASC LIMIT 3;",
+      "hints": [
+        "最近注册=时间最大。",
+        "降序 DESC。",
+        "ORDER BY created_at DESC LIMIT 3。"
+      ],
+      "order_matters": true,
+      "id": "order_10"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 2,
+      "question": "查询金额最高的 5 笔订单的 id、用户 id 和金额。",
+      "reference_sql": "SELECT id, user_id, amount FROM orders ORDER BY amount DESC, id ASC LIMIT 5;",
+      "hints": [
+        "按金额降序。",
+        "并列时用 id 兜底。",
+        "ORDER BY amount DESC, id ASC LIMIT 5。"
+      ],
+      "order_matters": true,
+      "id": "order_11"
+    },
+    {
+      "topic": "ORDER BY / LIMIT",
+      "difficulty": 2,
+      "question": "查询最近注册的 5 个用户的姓名和注册时间。",
+      "reference_sql": "SELECT name, created_at FROM users ORDER BY created_at DESC, id ASC LIMIT 5;",
+      "hints": [
+        "最近注册=时间最大。",
+        "降序 DESC。",
+        "ORDER BY created_at DESC LIMIT 5。"
+      ],
+      "order_matters": true,
+      "id": "order_12"
+    },
+    {
       "id": "group_01",
       "topic": "GROUP BY / HAVING",
       "difficulty": 2,
@@ -131,6 +560,110 @@
         "连接条件是 o.user_id = u.id。",
         "关键写法：JOIN orders o ON o.user_id = u.id，再 GROUP BY u.city。"
       ]
+    },
+    {
+      "id": "group_05",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "order_matters": true,
+      "question": "统计每个用户下了几笔订单，按订单数降序、用户 id 升序。",
+      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY orders DESC, u.id ASC;",
+      "hints": [
+        "按用户分组，数行数用 COUNT(*)。",
+        "要连 orders 表才能数订单。",
+        "GROUP BY u.id, u.name，再 ORDER BY orders DESC。"
+      ]
+    },
+    {
+      "id": "group_06",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "order_matters": true,
+      "question": "查询每个商品类目的平均价格，按平均价降序。",
+      "reference_sql": "SELECT category, AVG(price) AS avg_price FROM products GROUP BY category ORDER BY avg_price DESC;",
+      "hints": [
+        "按类目分组用 GROUP BY category。",
+        "平均价用 AVG(price)。",
+        "GROUP BY category ORDER BY avg_price DESC。"
+      ]
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计每个城市的用户数，只保留用户数不少于 2 的城市。",
+      "reference_sql": "SELECT city, COUNT(*) AS cnt FROM users GROUP BY city HAVING COUNT(*) >= 2;",
+      "hints": [
+        "按城市分组。",
+        "过滤组用 HAVING。",
+        "HAVING COUNT(*) >= 2。"
+      ],
+      "order_matters": false,
+      "id": "group_08"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计每个城市的用户数，只保留用户数不少于 3 的城市。",
+      "reference_sql": "SELECT city, COUNT(*) AS cnt FROM users GROUP BY city HAVING COUNT(*) >= 3;",
+      "hints": [
+        "按城市分组。",
+        "过滤组用 HAVING。",
+        "HAVING COUNT(*) >= 3。"
+      ],
+      "order_matters": false,
+      "id": "group_09"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计「电子」类目下商品的最高价和最低价。",
+      "reference_sql": "SELECT MAX(price) AS max_price, MIN(price) AS min_price FROM products WHERE category = '电子';",
+      "hints": [
+        "聚合函数 MAX/MIN。",
+        "先过滤 category = '电子'。",
+        "SELECT MAX(price), MIN(price) FROM products WHERE ...。"
+      ],
+      "order_matters": false,
+      "id": "group_15"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计「办公」类目下商品的最高价和最低价。",
+      "reference_sql": "SELECT MAX(price) AS max_price, MIN(price) AS min_price FROM products WHERE category = '办公';",
+      "hints": [
+        "聚合函数 MAX/MIN。",
+        "先过滤 category = '办公'。",
+        "SELECT MAX(price), MIN(price) FROM products WHERE ...。"
+      ],
+      "order_matters": false,
+      "id": "group_16"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计「家居」类目下商品的最高价和最低价。",
+      "reference_sql": "SELECT MAX(price) AS max_price, MIN(price) AS min_price FROM products WHERE category = '家居';",
+      "hints": [
+        "聚合函数 MAX/MIN。",
+        "先过滤 category = '家居'。",
+        "SELECT MAX(price), MIN(price) FROM products WHERE ...。"
+      ],
+      "order_matters": false,
+      "id": "group_17"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计每个商品类目的商品数量，按数量降序。",
+      "reference_sql": "SELECT category, COUNT(*) AS cnt FROM products GROUP BY category ORDER BY cnt DESC;",
+      "hints": [
+        "按类目分组。",
+        "数行数用 COUNT(*)。",
+        "GROUP BY category ORDER BY cnt DESC。"
+      ],
+      "order_matters": true,
+      "id": "group_18"
     },
     {
       "id": "group_03",
@@ -159,6 +692,84 @@
       ]
     },
     {
+      "id": "group_07",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "order_matters": true,
+      "question": "查询订单数大于 3 的用户姓名和订单数。",
+      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(*) > 3 ORDER BY orders DESC, u.id ASC;",
+      "hints": [
+        "过滤组用 HAVING。",
+        "订单数就是 COUNT(*)。",
+        "GROUP BY u.id, u.name HAVING COUNT(*) > 3。"
+      ]
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询订单总额超过 300 的用户姓名和总额。",
+      "reference_sql": "SELECT u.name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING SUM(o.amount) > 300;",
+      "hints": [
+        "先连表再分组。",
+        "过滤组用 HAVING。",
+        "HAVING SUM(o.amount) > 300。"
+      ],
+      "order_matters": false,
+      "id": "group_10"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询订单总额超过 500 的用户姓名和总额。",
+      "reference_sql": "SELECT u.name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING SUM(o.amount) > 500;",
+      "hints": [
+        "先连表再分组。",
+        "过滤组用 HAVING。",
+        "HAVING SUM(o.amount) > 500。"
+      ],
+      "order_matters": false,
+      "id": "group_11"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询订单总额超过 800 的用户姓名和总额。",
+      "reference_sql": "SELECT u.name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING SUM(o.amount) > 800;",
+      "hints": [
+        "先连表再分组。",
+        "过滤组用 HAVING。",
+        "HAVING SUM(o.amount) > 800。"
+      ],
+      "order_matters": false,
+      "id": "group_12"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询订单数不少于 3 的用户姓名和订单数。",
+      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(*) >= 3;",
+      "hints": [
+        "按用户分组数订单。",
+        "COUNT(*) 数订单。",
+        "HAVING COUNT(*) >= 3。"
+      ],
+      "order_matters": false,
+      "id": "group_13"
+    },
+    {
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询订单数不少于 4 的用户姓名和订单数。",
+      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(*) >= 4;",
+      "hints": [
+        "按用户分组数订单。",
+        "COUNT(*) 数订单。",
+        "HAVING COUNT(*) >= 4。"
+      ],
+      "order_matters": false,
+      "id": "group_14"
+    },
+    {
       "id": "join_01",
       "topic": "JOIN",
       "difficulty": 1,
@@ -169,6 +780,19 @@
         "先想清楚要保留哪张表的哪些列。",
         "orders 需要按 user_id 和 users 连接。",
         "聚合后要 GROUP BY，总额用 SUM(o.amount)。"
+      ]
+    },
+    {
+      "id": "join_06",
+      "topic": "JOIN",
+      "difficulty": 1,
+      "order_matters": true,
+      "question": "查询每笔订单的订单 id、用户姓名和金额，按订单 id 升序。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id;",
+      "hints": [
+        "订单表里有 user_id，用户表里有 name。",
+        "连接条件是 u.id = o.user_id。",
+        "JOIN users u ON u.id = o.user_id，再 ORDER BY o.id。"
       ]
     },
     {
@@ -211,6 +835,110 @@
       ]
     },
     {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询「北京」用户的订单 id、姓名和金额。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '北京';",
+      "hints": [
+        "订单和用户按 user_id 连接。",
+        "连接条件 u.id = o.user_id。",
+        "JOIN users u ON ... WHERE u.city = '北京'。"
+      ],
+      "order_matters": false,
+      "id": "join_09"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询「上海」用户的订单 id、姓名和金额。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '上海';",
+      "hints": [
+        "订单和用户按 user_id 连接。",
+        "连接条件 u.id = o.user_id。",
+        "JOIN users u ON ... WHERE u.city = '上海'。"
+      ],
+      "order_matters": false,
+      "id": "join_10"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询「深圳」用户的订单 id、姓名和金额。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '深圳';",
+      "hints": [
+        "订单和用户按 user_id 连接。",
+        "连接条件 u.id = o.user_id。",
+        "JOIN users u ON ... WHERE u.city = '深圳'。"
+      ],
+      "order_matters": false,
+      "id": "join_11"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询金额高于 200 的订单 id、用户名和金额。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 200;",
+      "hints": [
+        "先连表再过滤。",
+        "金额列在 orders。",
+        "WHERE o.amount > 200。"
+      ],
+      "order_matters": false,
+      "id": "join_12"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询金额高于 500 的订单 id、用户名和金额。",
+      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 500;",
+      "hints": [
+        "先连表再过滤。",
+        "金额列在 orders。",
+        "WHERE o.amount > 500。"
+      ],
+      "order_matters": false,
+      "id": "join_13"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询每个商品的销量（数量求和），按销量降序。",
+      "reference_sql": "SELECT p.name, SUM(oi.quantity) AS sold FROM products p JOIN order_items oi ON oi.product_id = p.id GROUP BY p.id, p.name ORDER BY sold DESC, p.id ASC;",
+      "hints": [
+        "商品和明细按 product_id 连接。",
+        "销量是 SUM(quantity)。",
+        "GROUP BY p.id, p.name。"
+      ],
+      "order_matters": true,
+      "id": "join_14"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询每笔订单的商品种类数，按种类数降序。",
+      "reference_sql": "SELECT o.id, COUNT(*) AS kinds FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.id ORDER BY kinds DESC, o.id ASC;",
+      "hints": [
+        "订单和明细按 order_id 连接。",
+        "数种类用 COUNT(*)。",
+        "GROUP BY o.id。"
+      ],
+      "order_matters": true,
+      "id": "join_15"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "查询每个用户买过的商品件数（数量求和），按件数降序。",
+      "reference_sql": "SELECT u.name, SUM(oi.quantity) AS qty FROM users u JOIN orders o ON o.user_id = u.id JOIN order_items oi ON oi.order_id = o.id GROUP BY u.id, u.name ORDER BY qty DESC, u.id ASC;",
+      "hints": [
+        "要连三张表。",
+        "users→orders→order_items。",
+        "GROUP BY u.id, u.name。"
+      ],
+      "order_matters": true,
+      "id": "join_16"
+    },
+    {
       "id": "join_05",
       "topic": "JOIN",
       "difficulty": 3,
@@ -221,136 +949,6 @@
         "每个用户一行，还是分组问题。",
         "最贵一单就是这一组里 amount 的最大值。",
         "关键写法：GROUP BY u.id, u.name，取 MAX(o.amount)。"
-      ]
-    },
-    {
-      "id": "sub_01",
-      "topic": "子查询",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询价格高于全部商品平均价格的商品名称和价格。",
-      "reference_sql": "SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY price DESC, id ASC;",
-      "hints": [
-        "先算出平均价，再拿它当过滤条件。",
-        "子查询可以放在 WHERE 里，用一对括号包起来。",
-        "关键写法：WHERE price > (SELECT AVG(price) FROM products)。"
-      ]
-    },
-    {
-      "id": "sub_02",
-      "topic": "子查询",
-      "difficulty": 3,
-      "order_matters": true,
-      "question": "查询订单总额高于『有订单用户的平均总额』的用户姓名和总额。",
-      "reference_sql": "SELECT u.name, t.total FROM (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) t JOIN users u ON u.id = t.user_id WHERE t.total > (SELECT AVG(total) FROM (SELECT SUM(amount) AS total FROM orders GROUP BY user_id)) ORDER BY t.total DESC, u.id ASC;",
-      "hints": [
-        "先把每个用户的总额算成一张临时表。",
-        "再用这张表和用户表连接，并和平均值比较。",
-        "关键写法：子查询 SELECT AVG(total) FROM (SELECT SUM(amount) total FROM orders GROUP BY user_id)。"
-      ]
-    },
-    {
-      "id": "sub_03",
-      "topic": "子查询",
-      "difficulty": 3,
-      "order_matters": true,
-      "question": "查询从未被购买过的商品名称。",
-      "reference_sql": "SELECT p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id) ORDER BY p.id;",
-      "hints": [
-        "判断『从来没有出现过』，可以用 NOT EXISTS。",
-        "子查询里用 oi.product_id = p.id 和外面的商品关联。",
-        "关键写法：WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)。"
-      ]
-    },
-    {
-      "id": "select_06",
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "order_matters": false,
-      "question": "查询价格在 100 到 300 之间（含两端）的商品名称和价格。",
-      "reference_sql": "SELECT name, price FROM products WHERE price BETWEEN 100 AND 300;",
-      "hints": [
-        "区间条件可以用 BETWEEN。",
-        "BETWEEN 的两个端点都包含在内。",
-        "WHERE price BETWEEN 100 AND 300。"
-      ]
-    },
-    {
-      "id": "select_07",
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "order_matters": false,
-      "question": "查询姓名以「王」开头的用户姓名和城市。",
-      "reference_sql": "SELECT name, city FROM users WHERE name LIKE '王%';",
-      "hints": [
-        "模糊匹配用 LIKE。",
-        "% 代表任意多个字符。",
-        "WHERE name LIKE '王%'。"
-      ]
-    },
-    {
-      "id": "order_04",
-      "topic": "ORDER BY / LIMIT",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询价格最低的 3 个商品的名称和价格；价格相同时按 id 升序。",
-      "reference_sql": "SELECT name, price FROM products ORDER BY price ASC, id ASC LIMIT 3;",
-      "hints": [
-        "最低价是升序 ASC。",
-        "并列时加 id 兜底。",
-        "ORDER BY price ASC, id ASC LIMIT 3。"
-      ]
-    },
-    {
-      "id": "group_05",
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "统计每个用户下了几笔订单，按订单数降序、用户 id 升序。",
-      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY orders DESC, u.id ASC;",
-      "hints": [
-        "按用户分组，数行数用 COUNT(*)。",
-        "要连 orders 表才能数订单。",
-        "GROUP BY u.id, u.name，再 ORDER BY orders DESC。"
-      ]
-    },
-    {
-      "id": "group_06",
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询每个商品类目的平均价格，按平均价降序。",
-      "reference_sql": "SELECT category, AVG(price) AS avg_price FROM products GROUP BY category ORDER BY avg_price DESC;",
-      "hints": [
-        "按类目分组用 GROUP BY category。",
-        "平均价用 AVG(price)。",
-        "GROUP BY category ORDER BY avg_price DESC。"
-      ]
-    },
-    {
-      "id": "group_07",
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 3,
-      "order_matters": true,
-      "question": "查询订单数大于 3 的用户姓名和订单数。",
-      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(*) > 3 ORDER BY orders DESC, u.id ASC;",
-      "hints": [
-        "过滤组用 HAVING。",
-        "订单数就是 COUNT(*)。",
-        "GROUP BY u.id, u.name HAVING COUNT(*) > 3。"
-      ]
-    },
-    {
-      "id": "join_06",
-      "topic": "JOIN",
-      "difficulty": 1,
-      "order_matters": true,
-      "question": "查询每笔订单的订单 id、用户姓名和金额，按订单 id 升序。",
-      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id;",
-      "hints": [
-        "订单表里有 user_id，用户表里有 name。",
-        "连接条件是 u.id = o.user_id。",
-        "JOIN users u ON u.id = o.user_id，再 ORDER BY o.id。"
       ]
     },
     {
@@ -380,6 +978,136 @@
       ]
     },
     {
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询订单数不超过 2 的用户姓名和订单数（含没有订单的用户）。",
+      "reference_sql": "SELECT u.name, COUNT(o.id) AS orders FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(o.id) <= 2 ORDER BY orders ASC, u.id ASC;",
+      "hints": [
+        "要保留没有订单的人，用 LEFT JOIN。",
+        "COUNT(o.id) 不会把无订单算成 1。",
+        "HAVING COUNT(o.id) <= 2。"
+      ],
+      "order_matters": true,
+      "id": "join_17"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询订单数不超过 3 的用户姓名和订单数（含没有订单的用户）。",
+      "reference_sql": "SELECT u.name, COUNT(o.id) AS orders FROM users u LEFT JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name HAVING COUNT(o.id) <= 3 ORDER BY orders ASC, u.id ASC;",
+      "hints": [
+        "要保留没有订单的人，用 LEFT JOIN。",
+        "COUNT(o.id) 不会把无订单算成 1。",
+        "HAVING COUNT(o.id) <= 3。"
+      ],
+      "order_matters": true,
+      "id": "join_18"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询从未被购买过的商品名称。",
+      "reference_sql": "SELECT p.name FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id WHERE oi.product_id IS NULL ORDER BY p.id;",
+      "hints": [
+        "用 LEFT JOIN 保留所有商品。",
+        "没卖出的商品在右表是 NULL。",
+        "WHERE oi.product_id IS NULL。"
+      ],
+      "order_matters": true,
+      "id": "join_19"
+    },
+    {
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询购买过 3 种及以上商品的用户姓名。",
+      "reference_sql": "SELECT u.name FROM users u JOIN orders o ON o.user_id = u.id JOIN order_items oi ON oi.order_id = o.id GROUP BY u.id, u.name HAVING COUNT(*) >= 3 ORDER BY u.id;",
+      "hints": [
+        "连三张表后按用户分组。",
+        "数明细行数。",
+        "HAVING COUNT(*) >= 3。"
+      ],
+      "order_matters": true,
+      "id": "join_20"
+    },
+    {
+      "id": "sub_01",
+      "topic": "子查询",
+      "difficulty": 2,
+      "order_matters": true,
+      "question": "查询价格高于全部商品平均价格的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY price DESC, id ASC;",
+      "hints": [
+        "先算出平均价，再拿它当过滤条件。",
+        "子查询可以放在 WHERE 里，用一对括号包起来。",
+        "关键写法：WHERE price > (SELECT AVG(price) FROM products)。"
+      ]
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 2,
+      "question": "查询价格高于全部商品平均价格的商品名称和价格。",
+      "reference_sql": "SELECT name, price FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY price DESC;",
+      "hints": [
+        "先算平均价。",
+        "子查询放在 WHERE 里。",
+        "WHERE price > (SELECT AVG(price) FROM products)。"
+      ],
+      "order_matters": true,
+      "id": "sub_06"
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 2,
+      "question": "查询金额高于全部订单平均金额的订单 id 和金额。",
+      "reference_sql": "SELECT id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders) ORDER BY id;",
+      "hints": [
+        "先算全部订单平均金额。",
+        "子查询返回单值。",
+        "WHERE amount > (SELECT AVG(amount) FROM orders)。"
+      ],
+      "order_matters": true,
+      "id": "sub_07"
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 2,
+      "question": "查询买过「电子」类商品的用户姓名。",
+      "reference_sql": "SELECT name FROM users WHERE id IN (SELECT o.user_id FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE p.category = '电子');",
+      "hints": [
+        "先找出买过电子商品的人。",
+        "用 IN + 子查询。",
+        "WHERE id IN (SELECT ...)。"
+      ],
+      "order_matters": false,
+      "id": "sub_08"
+    },
+    {
+      "id": "sub_02",
+      "topic": "子查询",
+      "difficulty": 3,
+      "order_matters": true,
+      "question": "查询订单总额高于『有订单用户的平均总额』的用户姓名和总额。",
+      "reference_sql": "SELECT u.name, t.total FROM (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) t JOIN users u ON u.id = t.user_id WHERE t.total > (SELECT AVG(total) FROM (SELECT SUM(amount) AS total FROM orders GROUP BY user_id)) ORDER BY t.total DESC, u.id ASC;",
+      "hints": [
+        "先把每个用户的总额算成一张临时表。",
+        "再用这张表和用户表连接，并和平均值比较。",
+        "关键写法：子查询 SELECT AVG(total) FROM (SELECT SUM(amount) total FROM orders GROUP BY user_id)。"
+      ]
+    },
+    {
+      "id": "sub_03",
+      "topic": "子查询",
+      "difficulty": 3,
+      "order_matters": true,
+      "question": "查询从未被购买过的商品名称。",
+      "reference_sql": "SELECT p.name FROM products p WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id) ORDER BY p.id;",
+      "hints": [
+        "判断『从来没有出现过』，可以用 NOT EXISTS。",
+        "子查询里用 oi.product_id = p.id 和外面的商品关联。",
+        "关键写法：WHERE NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.id)。"
+      ]
+    },
+    {
       "id": "sub_04",
       "topic": "子查询",
       "difficulty": 3,
@@ -404,6 +1132,58 @@
         "再拿人数和最大人数比。",
         "HAVING COUNT(*) = (SELECT MAX(c) FROM (SELECT COUNT(*) c FROM users GROUP BY city))。"
       ]
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "查询订单总额高于所有用户平均总额的用户姓名和总额。",
+      "reference_sql": "WITH t AS (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) SELECT u.name, t.total FROM t JOIN users u ON u.id = t.user_id WHERE t.total > (SELECT AVG(total) FROM t) ORDER BY t.total DESC;",
+      "hints": [
+        "先按用户算总额。",
+        "再和平均值比。",
+        "WHERE total > (SELECT AVG(total) FROM ...)。"
+      ],
+      "order_matters": true,
+      "id": "sub_09"
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "查询没有下过订单的用户姓名（用子查询写）。",
+      "reference_sql": "SELECT name FROM users u WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id) ORDER BY u.id;",
+      "hints": [
+        "用 NOT EXISTS 判断没有记录。",
+        "子查询里关联 u.id。",
+        "WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.user_id = u.id)。"
+      ],
+      "order_matters": true,
+      "id": "sub_10"
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "查询金额高于该用户平均订单金额的订单 id 和金额。",
+      "reference_sql": "SELECT o.id, o.amount FROM orders o WHERE o.amount > (SELECT AVG(o2.amount) FROM orders o2 WHERE o2.user_id = o.user_id) ORDER BY o.id;",
+      "hints": [
+        "每个人一个平均值。",
+        "子查询要引用外层的 user_id。",
+        "WHERE o.amount > (SELECT AVG(...) WHERE o2.user_id = o.user_id)。"
+      ],
+      "order_matters": true,
+      "id": "sub_11"
+    },
+    {
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "查询商品数最多的类目。",
+      "reference_sql": "SELECT category FROM products GROUP BY category HAVING COUNT(*) = (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM products GROUP BY category));",
+      "hints": [
+        "先按类目数商品。",
+        "再和最大数量比。",
+        "HAVING COUNT(*) = (SELECT MAX(c) FROM ...)。"
+      ],
+      "order_matters": false,
+      "id": "sub_12"
     },
     {
       "id": "func_01",
@@ -469,6 +1249,58 @@
         "日期字符串可以直接比较大小。",
         "WHERE created_at >= '2024-04-01'，GROUP BY 月份。"
       ]
+    },
+    {
+      "topic": "函数与 CASE",
+      "difficulty": 2,
+      "question": "把订单按金额分档：300 及以上为「大额」，100 到 299 为「中额」，其余为「小额」。返回订单 id、金额、档位。",
+      "reference_sql": "SELECT id, amount, CASE WHEN amount >= 300 THEN '大额' WHEN amount >= 100 THEN '中额' ELSE '小额' END AS tier FROM orders ORDER BY id LIMIT 20;",
+      "hints": [
+        "分档用 CASE WHEN。",
+        "条件从上往下判断。",
+        "CASE WHEN amount >= 300 THEN ..."
+      ],
+      "order_matters": true,
+      "id": "func_06"
+    },
+    {
+      "topic": "函数与 CASE",
+      "difficulty": 2,
+      "question": "把订单按金额分档：200 及以上为「大额」，50 到 199 为「中额」，其余为「小额」。返回订单 id、金额、档位。",
+      "reference_sql": "SELECT id, amount, CASE WHEN amount >= 200 THEN '大额' WHEN amount >= 50 THEN '中额' ELSE '小额' END AS tier FROM orders ORDER BY id LIMIT 20;",
+      "hints": [
+        "分档用 CASE WHEN。",
+        "条件从上往下判断。",
+        "CASE WHEN amount >= 200 THEN ..."
+      ],
+      "order_matters": true,
+      "id": "func_07"
+    },
+    {
+      "topic": "函数与 CASE",
+      "difficulty": 2,
+      "question": "把商品按价格分档：400 及以上为「高」，其余为「低」。返回名称、价格、档位。",
+      "reference_sql": "SELECT name, price, CASE WHEN price >= 400 THEN '高' ELSE '低' END AS tier FROM products ORDER BY price DESC, id ASC;",
+      "hints": [
+        "用 CASE WHEN ... ELSE ... END。",
+        "阈值是 400。",
+        "CASE WHEN price >= 400 THEN '高' ELSE '低' END。"
+      ],
+      "order_matters": true,
+      "id": "func_08"
+    },
+    {
+      "topic": "函数与 CASE",
+      "difficulty": 2,
+      "question": "把商品按价格分档：800 及以上为「高」，其余为「低」。返回名称、价格、档位。",
+      "reference_sql": "SELECT name, price, CASE WHEN price >= 800 THEN '高' ELSE '低' END AS tier FROM products ORDER BY price DESC, id ASC;",
+      "hints": [
+        "用 CASE WHEN ... ELSE ... END。",
+        "阈值是 800。",
+        "CASE WHEN price >= 800 THEN '高' ELSE '低' END。"
+      ],
+      "order_matters": true,
+      "id": "func_09"
     }
   ]
 }

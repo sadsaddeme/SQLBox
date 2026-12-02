@@ -85,6 +85,57 @@ def start(question_id: str | None = None) -> dict:
     }
 
 
+def start_round(size: int = 3) -> dict:
+    """一场面试：简单 / 中等 / 困难 各抽一题。"""
+    import time
+    import uuid
+
+    load()
+    by_level: dict[int, list[dict]] = {1: [], 2: [], 3: []}
+    for question in _bank:
+        by_level.setdefault(question["difficulty"], []).append(question)
+
+    picked: list[dict] = []
+    for level in (1, 2, 3):
+        candidates = by_level.get(level) or []
+        if candidates:
+            picked.append(random.choice(candidates))
+    if not picked:
+        raise RuntimeError("面试题库为空")
+
+    return {
+        "round_id": uuid.uuid4().hex,
+        "questions": [
+            {
+                "exercise_id": q["id"],
+                "question": q["question"],
+                "topic": q["topic"],
+                "difficulty": q["difficulty"],
+            }
+            for q in picked
+        ],
+        "schema": sandbox.schema_summary(),
+        "time_limit_s": 30 * 60,
+        "started_at": time.time(),
+        "total_score": 100 * len(picked),
+        "pass_score": PASS_SCORE,
+    }
+
+
+def grade_round(answers: list[dict]) -> dict:
+    reports = [submit(a["exercise_id"], a["sql"], float(a.get("elapsed_s", 0))) for a in answers]
+    total = sum(r.get("score", 0) for r in reports)
+    average = round(total / len(reports)) if reports else 0
+    return {
+        "ok": True,
+        "reports": reports,
+        "total": total,
+        "average": average,
+        "count": len(reports),
+        "passed": average >= PASS_SCORE,
+    }
+
+
 def _score_efficiency(sql: str) -> tuple[int, str]:
     plan = sandbox.explain(sql)
     if plan is None:

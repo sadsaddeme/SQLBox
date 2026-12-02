@@ -115,11 +115,13 @@ def page_course() -> None:
     st.subheader(f"课程 · {len(course_content.SECTIONS)} 节 · 每节都是「原表 → SQL → 结果」")
     sections = course_content.SECTIONS
     labels = [s["title"] for s in sections]
-    current = st.radio(
+
+    if "_course_target" in st.session_state:
+        st.session_state.course_index = st.session_state.pop("_course_target")
+    current = st.selectbox(
         "章节",
         range(len(sections)),
         format_func=lambda i: labels[i],
-        horizontal=True,
         label_visibility="collapsed",
         key="course_index",
     )
@@ -129,9 +131,14 @@ def page_course() -> None:
     with left:
         st.markdown(f"#### {section['title']}")
         st.caption(section["summary"])
-        st.markdown("---")
-        for i, other in enumerate(sections):
-            st.markdown(("▶ " if i == current else "　 ") + other["title"])
+        nav = st.columns(2)
+        if nav[0].button("← 上一节", use_container_width=True, disabled=current == 0):
+            st.session_state["_course_target"] = current - 1
+            st.rerun()
+        if nav[1].button("下一节 →", use_container_width=True, disabled=current == len(sections) - 1):
+            st.session_state["_course_target"] = current + 1
+            st.rerun()
+
         st.markdown("---")
         st.markdown("#### 去练一练")
         for ex_id in section["exercises"]:
@@ -429,6 +436,33 @@ def _timer(started_at: float, limit_s: int) -> None:
     st.metric("⏱ 剩余时间", f"{left // 60:02d}:{left % 60:02d}")
 
 
+def _single_report(report: dict) -> None:
+    left, right = st.columns([1, 2], gap="large")
+    with left:
+        st.metric("得分", f"{report.get('score', 0)} / 100", "通过" if report.get("passed") else "未通过")
+        st.caption(
+            f"{report.get('topic', '')} · 难度 {report.get('difficulty', '-')} · "
+            f"用时 {report.get('time_used_s', 0)} 秒"
+        )
+    with right:
+        breakdown = report.get("breakdown") or {}
+        for label, key, full in [
+            ("正确性", "correctness", 40),
+            ("效率", "efficiency", 20),
+            ("表达", "expression", 20),
+            ("边界", "edge", 20),
+        ]:
+            st.progress(breakdown.get(key, 0) / full, text=f"{label} {breakdown.get(key, 0)} / {full}")
+
+    notes = report.get("notes") or {}
+    for label, key in [("正确性", "correctness"), ("效率", "efficiency"), ("表达", "expression"), ("边界", "edge")]:
+        if notes.get(key):
+            st.markdown(f"- **{label}**：{notes[key]}")
+    st.info(f"建议回看：{report.get('suggest_section', '第 1 节')}")
+    with st.expander("📖 参考答案"):
+        st.code(report.get("reference_sql", ""), language="sql")
+
+
 def page_interview() -> None:
     phase = st.session_state.iv_phase
 
@@ -436,15 +470,15 @@ def page_interview() -> None:
         st.subheader("面试模式")
         st.markdown(
             """
-- 从 **20 道真实面试题**里随机抽 1 道（窗口函数 / 复购率 / 环比 / 客单价…）
-- 也可以让 **出题 agent 按当前数据现场生成**一道
-- 限时 **15 分钟**
+- 题库 **150 道**，分易 / 中 / 难三档
+- **一场面试 = 3 题：简单、中等、困难各抽一题**，限时 30 分钟
+- 也可以让 **出题 agent 按当前数据现场生成**一道单题
 - 评分：正确性 40 / 效率 20 / 表达 20 / 边界 20
 """
         )
         actions = st.columns(2)
-        if actions[0].button("开始面试（题库随机）", type="primary", use_container_width=True):
-            st.session_state.iv_data = api.interview_start()
+        if actions[0].button("开始面试（易/中/难 各一题）", type="primary", use_container_width=True):
+            st.session_state.iv_data = api.interview_round_start()
             st.session_state.iv_started_at = time.time()
             st.session_state.iv_phase = "running"
             st.rerun()
@@ -461,12 +495,53 @@ def page_interview() -> None:
 
     if phase == "running":
         data = st.session_state.iv_data or {}
+        if data.get("questions"):
+            top = st.columns([1, 2, 1])
+            with top[0]:
+                _timer(st.session_state.iv_started_at, data.get("time_limit_s", 1800))
+            top[1].markdown("### 面试 · 3 题（易 → 中 → 难）")
+            if top[2].button("放弃", use_container_width=True):
+                st.session_state.iv_phase = "idle"
+                st.rerun()
+
+            questions = data["questions"]
+            with st.form("round_form"):
+                tabs = st.tabs(
+                    [f"第 {i + 1} 题 · {'★' * q['difficulty']}" for i, q in enumerate(questions)]
+                )
+                for tab, question in zip(tabs, questions):
+                    with tab:
+                        st.markdown(f"**{question['question']}**")
+                        st.text_area(
+                            "你的 SQL",
+                            height=200,
+                            key=f"iv_{question['exercise_id']}",
+                            placeholder="SELECT ...",
+                        )
+                        st.caption(f"{question['topic']} · 表结构见下方")
+                with st.expander("📋 表结构"):
+                    st.code(data.get("schema", ""), language="text")
+                submitted = st.form_submit_button("提交全部并评分", type="primary")
+
+            if submitted:
+                answers = [
+                    {
+                        "exercise_id": question["exercise_id"],
+                        "sql": st.session_state.get(f"iv_{question['exercise_id']}", ""),
+                        "elapsed_s": time.time() - st.session_state.iv_started_at,
+                    }
+                    for question in questions
+                ]
+                st.session_state.iv_report = api.interview_round_submit(answers)
+                st.session_state.iv_phase = "done"
+                st.rerun()
+            return
+
+        # 单题（AI 生成）
         top = st.columns([1, 2, 1])
         with top[0]:
             _timer(st.session_state.iv_started_at, data.get("time_limit_s", 900))
-        top[1].markdown(
-            f"### 面试题 · {data.get('topic', '')}" + ("（AI 生成）" if data.get("generated") else "")
-        )
+        top[1].markdown("### 面试题 · AI 生成")
         if top[2].button("放弃", use_container_width=True):
             st.session_state.iv_phase = "idle"
             st.rerun()
@@ -474,7 +549,6 @@ def page_interview() -> None:
         st.markdown(f"**{data.get('question', '')}**")
         with st.expander("📋 表结构"):
             st.code(data.get("schema", ""), language="text")
-
         with st.form("interview_form"):
             sql = st.text_area("你的 SQL", height=220, key="iv_sql")
             submitted = st.form_submit_button("提交并评分", type="primary")
@@ -486,45 +560,40 @@ def page_interview() -> None:
         return
 
     report = st.session_state.iv_report or {}
-    st.subheader("面试报告")
     if not report.get("ok"):
+        st.subheader("面试报告")
         st.error(f"评分失败：{(report.get('error') or {}).get('message', '未知错误')}")
         if st.button("重新开始"):
             st.session_state.iv_phase = "idle"
             st.rerun()
         return
 
-    left, right = st.columns([1, 2], gap="large")
-    with left:
-        st.metric("总分", f"{report['score']} / 100", "通过" if report.get("passed") else "未通过")
-        st.caption(f"用时 {report.get('time_used_s', 0)} 秒 · {report.get('topic', '')}")
-    with right:
-        breakdown = report["breakdown"]
-        for label, key, full in [
-            ("正确性", "correctness", 40),
-            ("效率", "efficiency", 20),
-            ("表达", "expression", 20),
-            ("边界", "edge", 20),
-        ]:
-            st.progress(breakdown[key] / full, text=f"{label} {breakdown[key]} / {full}")
-
-    st.markdown("#### 诊断")
-    notes = report.get("notes", {})
-    for label, key in [("正确性", "correctness"), ("效率", "efficiency"), ("表达", "expression"), ("边界", "edge")]:
-        if notes.get(key):
-            st.markdown(f"- **{label}**：{notes[key]}")
-    st.info(f"建议回看：{report.get('suggest_section', '第 1 节')}")
-
-    with st.expander("📖 参考答案"):
-        st.code(report.get("reference_sql", ""), language="sql")
+    st.subheader("面试报告")
+    if report.get("reports"):
+        left, right = st.columns([1, 2], gap="large")
+        with left:
+            st.metric("平均分", f"{report.get('average', 0)} / 100", "通过" if report.get("passed") else "未通过")
+            st.caption(f"{report.get('count', 0)} 题 · 总分 {report.get('total', 0)}")
+        with right:
+            for i, item in enumerate(report["reports"], 1):
+                st.progress(
+                    item.get("score", 0) / 100,
+                    text=f"第 {i} 题 · {item.get('topic', '')} · {item.get('score', 0)} 分",
+                )
+        for i, item in enumerate(report["reports"], 1):
+            with st.expander(f"第 {i} 题 · {item.get('topic', '')} · {item.get('score', 0)} 分", expanded=(i == 1)):
+                st.markdown(f"**{item.get('question', '')}**")
+                _single_report(item)
+    else:
+        _single_report(report)
 
     cols = st.columns(2)
     if cols[0].button("再面一次", use_container_width=True):
         st.session_state.iv_phase = "idle"
         st.session_state.iv_report = None
         st.rerun()
-    if cols[1].button("去练习这道题", use_container_width=True):
-        jump("练习", report.get("exercise_id", st.session_state.exercise_id))
+    if cols[1].button("去练习同类题", use_container_width=True):
+        jump("练习", report.get("exercise_id") or st.session_state.exercise_id)
 
 
 # ---------------- 入口 ----------------

@@ -89,5 +89,13 @@ def interview_generate() -> dict:
     return post("/api/interview/generate", {})
 
 
+def interview_round_start() -> dict:
+    return post("/api/interview/round/start", {})
+
+
+def interview_round_submit(answers: list[dict]) -> dict:
+    return post("/api/interview/round/submit", {"answers": answers})
+
+
 def interview_submit(exercise_id: str, sql: str, elapsed_s: float) -> dict:
     return post("/api/interview/submit", {"exercise_id": exercise_id, "sql": sql, "elapsed_s": elapsed_s})

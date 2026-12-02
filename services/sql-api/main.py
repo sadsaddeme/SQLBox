@@ -70,6 +70,16 @@ class InterviewSubmitIn(BaseModel):
     elapsed_s: float = 0.0
 
 
+class AnswerIn(BaseModel):
+    exercise_id: str
+    sql: str = Field(min_length=1, max_length=4000)
+    elapsed_s: float = 0.0
+
+
+class RoundSubmitIn(BaseModel):
+    answers: list[AnswerIn] = Field(min_length=1, max_length=5)
+
+
 # ---------- 基础 ----------
 
 
@@ -212,3 +222,13 @@ def interview_generate() -> dict:
 @app.post("/api/interview/submit")
 def interview_submit(body: InterviewSubmitIn) -> dict:
     return interview.submit(body.exercise_id, body.sql, body.elapsed_s)
+
+
+@app.post("/api/interview/round/start")
+def interview_round_start() -> dict:
+    return interview.start_round()
+
+
+@app.post("/api/interview/round/submit")
+def interview_round_submit(body: RoundSubmitIn) -> dict:
+    return interview.grade_round([a.model_dump() for a in body.answers])
