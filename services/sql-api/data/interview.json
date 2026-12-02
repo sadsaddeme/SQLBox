@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "description": "面试题库：10 道真实面试风格的 SQL 题（窗口函数/聚合/日期/子查询），全部基于现有 schema。",
+  "questions": [
+    {
+      "id": "iv_01",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "每个城市里订单总额最高的用户是谁？返回城市、用户名、总额。",
+      "reference_sql": "WITH t AS (SELECT u.city AS city, u.name AS name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name, u.city), r AS (SELECT city, name, total, ROW_NUMBER() OVER (PARTITION BY city ORDER BY total DESC, name ASC) AS rn FROM t) SELECT city, name, total FROM r WHERE rn = 1 ORDER BY total DESC, city;"
+    },
+    {
+      "id": "iv_02",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "查询每个用户的第二笔订单金额；没有第二笔的显示为空。",
+      "reference_sql": "WITH t AS (SELECT user_id, amount, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at, id) AS rn FROM orders) SELECT u.name, t.amount AS second_amount FROM users u LEFT JOIN t ON t.user_id = u.id AND t.rn = 2 ORDER BY u.id;"
+    },
+    {
+      "id": "iv_03",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "把订单按金额从高到低分成 10 档，查询金额最高那一档的订单 id 和金额。",
+      "reference_sql": "WITH r AS (SELECT id, amount, NTILE(10) OVER (ORDER BY amount DESC, id ASC) AS bucket FROM orders) SELECT id, amount FROM r WHERE bucket = 1 ORDER BY amount DESC, id ASC;"
+    },
+    {
+      "id": "iv_04",
+      "topic": "窗口函数",
+      "difficulty": 2,
+      "question": "每个商品类目里销量最高的商品是哪个？返回类目、商品名、销量。",
+      "reference_sql": "WITH s AS (SELECT p.category AS category, p.name AS name, SUM(oi.quantity) AS qty FROM products p JOIN order_items oi ON oi.product_id = p.id GROUP BY p.id, p.name, p.category), r AS (SELECT category, name, qty, ROW_NUMBER() OVER (PARTITION BY category ORDER BY qty DESC, name ASC) AS rn FROM s) SELECT category, name, qty FROM r WHERE rn = 1 ORDER BY category;"
+    },
+    {
+      "id": "iv_05",
+      "topic": "聚合",
+      "difficulty": 2,
+      "question": "计算复购率：下单 2 次及以上的用户，占所有下过单用户的比例（保留 4 位小数）。",
+      "reference_sql": "SELECT ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4) AS repeat_rate FROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id);"
+    },
+    {
+      "id": "iv_06",
+      "topic": "窗口函数",
+      "difficulty": 3,
+      "question": "按月统计 GMV，并计算每月相对上月的环比增长率（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH m AS (SELECT substr(created_at, 1, 7) AS ym, SUM(amount) AS gmv FROM orders GROUP BY substr(created_at, 1, 7)) SELECT ym, gmv, ROUND(100.0 * (gmv - LAG(gmv) OVER (ORDER BY ym)) / LAG(gmv) OVER (ORDER BY ym), 2) AS mom_pct FROM m ORDER BY ym;"
+    },
+    {
+      "id": "iv_07",
+      "topic": "聚合",
+      "difficulty": 2,
+      "question": "哪个城市的客单价最高？返回城市和客单价（平均每笔订单金额，保留 2 位小数）。",
+      "reference_sql": "SELECT u.city, ROUND(AVG(o.amount), 2) AS aov FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY aov DESC LIMIT 1;"
+    },
+    {
+      "id": "iv_08",
+      "topic": "日期函数",
+      "difficulty": 2,
+      "question": "计算每个用户从首单到末单间隔多少天，按天数降序。",
+      "reference_sql": "SELECT u.name, CAST(julianday(MAX(o.created_at)) - julianday(MIN(o.created_at)) AS INTEGER) AS days FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY days DESC, u.id;"
+    },
+    {
+      "id": "iv_09",
+      "topic": "聚合",
+      "difficulty": 2,
+      "question": "统计各城市的订单数，以及该城市订单数占全部订单的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT u.city, COUNT(*) AS orders, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM orders), 2) AS pct FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY pct DESC;"
+    },
+    {
+      "id": "iv_10",
+      "topic": "子查询",
+      "difficulty": 3,
+      "question": "找出订单总额高于全站平均订单金额的用户，返回姓名、总额、以及超出平均值的差额，按差额降序。",
+      "reference_sql": "WITH t AS (SELECT user_id, SUM(amount) AS total FROM orders GROUP BY user_id) SELECT u.name, t.total, ROUND(t.total - (SELECT AVG(amount) FROM orders), 2) AS diff FROM t JOIN users u ON u.id = t.user_id WHERE t.total > (SELECT AVG(amount) FROM orders) ORDER BY diff DESC, u.id;"
+    }
+  ]
+}

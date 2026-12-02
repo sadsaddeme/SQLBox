@@ -1,42 +1,84 @@
-"""面试模块：抽题、计时、rubric 评分、报告。"""
+"""面试模块：10 道真实面试风格的 SQL 题（窗口函数/聚合/日期/子查询）。
+
+题库在 data/interview.json，启动时执行每条 reference_sql 生成标准答案；
+任何一条跑不出来或结果为空，直接拒绝启动。
+"""
 from __future__ import annotations
 
+import json
 import random
-import time
+from pathlib import Path
 
 import comparator
-import exercises
 import sandbox
 from sandbox import SandboxError
 
+DATA = Path(__file__).resolve().parent / "data" / "interview.json"
 TIME_LIMIT_S = 15 * 60
 PASS_SCORE = 70
 
 SECTION_BY_TOPIC = {
-    "SELECT / WHERE": "第 3 节「WHERE 过滤」",
-    "ORDER BY / LIMIT": "第 5 节「ORDER BY 与 LIMIT」",
-    "GROUP BY / HAVING": "第 1 节「SELECT 基础」+ 聚合练习",
-    "JOIN": "第 1 节「SELECT 基础」+ 多表练习",
-    "子查询": "第 1 节「SELECT 基础」+ 子查询练习",
+    "窗口函数": "第 6 节「聚合与 GROUP BY」",
+    "聚合": "第 6 节「聚合与 GROUP BY」",
+    "日期函数": "第 5 节「ORDER BY 与 LIMIT」",
+    "子查询": "第 8 节「子查询入门」",
 }
+
+_bank: list[dict] = []
+_expected: dict[str, dict] = {}
+_loaded = False
+
+
+def load(force: bool = False) -> list[dict]:
+    global _bank, _expected, _loaded
+    if _loaded and not force:
+        return _bank
+
+    payload = json.loads(DATA.read_text(encoding="utf-8"))
+    bank = payload["questions"]
+    if len(bank) != 10:
+        raise RuntimeError(f"面试题库应为 10 题，实际 {len(bank)}")
+    if len({q['id'] for q in bank}) != len(bank):
+        raise RuntimeError("面试题 id 有重复")
+
+    expected: dict[str, dict] = {}
+    for question in bank:
+        try:
+            result = sandbox.run_sql(question["reference_sql"])
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(f"{question['id']}: 参考 SQL 执行失败 -> {exc}") from exc
+        if result["row_count"] == 0:
+            raise RuntimeError(f"{question['id']}: 参考 SQL 结果为空")
+        expected[question["id"]] = result
+
+    _bank, _expected, _loaded = bank, expected, True
+    return _bank
 
 
 def pool() -> list[str]:
-    return [e.id for e in exercises.all_exercises() if e.difficulty >= 2][:10]
+    return [q["id"] for q in load()]
 
 
-def start(exercise_id: str | None = None) -> dict:
+def get(question_id: str) -> dict:
+    load()
+    for question in _bank:
+        if question["id"] == question_id:
+            return question
+    raise KeyError(question_id)
+
+
+def start(question_id: str | None = None) -> dict:
     ids = pool()
-    chosen = exercise_id if exercise_id in ids else random.choice(ids)
-    ex = exercises.get(chosen)
+    chosen = question_id if question_id in ids else random.choice(ids)
+    question = get(chosen)
     return {
         "exercise_id": chosen,
-        "question": ex.question,
-        "topic": ex.topic,
-        "difficulty": ex.difficulty,
-        "schema": exercises.public(chosen)["schema"],
+        "question": question["question"],
+        "topic": question["topic"],
+        "difficulty": question["difficulty"],
+        "schema": sandbox.schema_summary(),
         "time_limit_s": TIME_LIMIT_S,
-        "started_at": time.time(),
+        "started_at": __import__("time").time(),
         "total_score": 100,
         "pass_score": PASS_SCORE,
     }
@@ -53,7 +95,7 @@ def _score_efficiency(sql: str) -> tuple[int, str]:
         return 20, "全部走索引查找，效率好。"
     if scans <= 1:
         return 16, f"有 {scans} 处全表扫描，数据量大时会慢。"
-    return 12, f"有 {scans} 处全表扫描，建议加索引列或先过滤。"
+    return 12, f"有 {scans} 处全表扫描，建议先过滤或利用索引。"
 
 
 def _score_expression(sql: str) -> tuple[int, str]:
@@ -76,8 +118,7 @@ def _score_edge(sql: str) -> tuple[int, str]:
     score = 6
     low = sql.lower()
     notes: list[str] = []
-    if "is null" in low or "coalesce" in low:
-
+    if "is null" in low or "coalesce" in low or "nullif" in low:
         score += 5
         notes.append("考虑了空值")
     if "distinct" in low:
@@ -89,25 +130,26 @@ def _score_edge(sql: str) -> tuple[int, str]:
     return min(score, 20), ("、".join(notes) if notes else "没看到对空值/重复/边界的处理。")
 
 
-def submit(exercise_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
-    ex = exercises.get(exercise_id)
+def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
+    question = get(question_id)
     try:
         result = sandbox.run_sql(sql)
-        error = None
     except SandboxError as exc:
         return {
             "ok": False,
+            "exercise_id": question_id,
+            "question": question["question"],
             "match": False,
             "error": {"type": exc.type, "message": exc.message},
             "message": exc.hint or exc.message,
             "score": 0,
-            "breakdown": {"correctness": 0, "efficiency": 0, "expression": 0, "edge": 0},
             "passed": False,
+            "breakdown": {"correctness": 0, "efficiency": 0, "expression": 0, "edge": 0},
         }
 
-    expected = exercises.expected(ex.id)
+    expected = _expected[question_id]
     cmp_result = comparator.compare(
-        expected["columns"], expected["rows"], result["columns"], result["rows"], ex.order_matters
+        expected["columns"], expected["rows"], result["columns"], result["rows"], order_matters=False
     )
 
     correctness = 40 if cmp_result["match"] else 0
@@ -115,7 +157,7 @@ def submit(exercise_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
     expression, expr_note = _score_expression(sql)
     edge, edge_note = _score_edge(sql)
     if not cmp_result["match"]:
-        # 结果不对时，其余维度只给"过程分"，避免答错还拿高分
+        # 结果不对时其余维度只给过程分，避免答错还拿高分
         efficiency = min(efficiency, 8)
         expression = min(expression, 12)
         edge = min(edge, 10)
@@ -123,10 +165,10 @@ def submit(exercise_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
 
     return {
         "ok": True,
-        "exercise_id": ex.id,
-        "question": ex.question,
+        "exercise_id": question_id,
+        "question": question["question"],
         "match": cmp_result["match"],
-        "error": error,
+        "error": None,
         "score": total,
         "passed": total >= PASS_SCORE,
         "breakdown": {
@@ -141,9 +183,10 @@ def submit(exercise_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
             "edge": edge_note,
             "correctness": "结果匹配。" if cmp_result["match"] else cmp_result["detail"],
         },
-        "topic": ex.topic,
-        "suggest_section": SECTION_BY_TOPIC.get(ex.topic, "第 1 节「SELECT 基础」"),
-        "reference_sql": ex.reference_sql,
+        "topic": question["topic"],
+        "difficulty": question["difficulty"],
+        "suggest_section": SECTION_BY_TOPIC.get(question["topic"], "第 1 节「SELECT 基础」"),
+        "reference_sql": question["reference_sql"],
         "columns": result["columns"],
         "rows": result["rows"],
         "time_used_s": round(elapsed_s, 1),

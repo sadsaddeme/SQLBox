@@ -92,8 +92,24 @@ def sidebar() -> None:
 # ---------------- 课程 ----------------
 
 
+def _preview() -> dict:
+    if "preview" not in st.session_state:
+        try:
+            st.session_state.preview = api.preview(5)["tables"]
+        except api.ApiError:
+            st.session_state.preview = {}
+    return st.session_state.preview
+
+
+def _course_result(sql: str) -> dict:
+    cache = st.session_state.setdefault("course_results", {})
+    if sql not in cache:
+        cache[sql] = api.run_sql(sql)
+    return cache[sql]
+
+
 def page_course() -> None:
-    st.subheader("课程 · 1 章 5 节")
+    st.subheader("课程 · 8 节 · 每节都是「原表 → SQL → 结果」")
     sections = course_content.SECTIONS
     labels = [s["title"] for s in sections]
     current = st.radio(
@@ -121,21 +137,36 @@ def page_course() -> None:
 
     with right:
         st.markdown(section["body"])
-        st.markdown("#### 跑一下这个例子")
-        st.code(section["example"], language="sql")
-        if st.button("▶ 运行", key=f"run_{section['key']}"):
-            st.session_state.course_example_result = api.run_sql(section["example"])
-        result = st.session_state.get("course_example_result")
-        if result:
-            if result.get("ok"):
-                st.dataframe(
-                    pd.DataFrame(result["rows"], columns=result["columns"]),
-                    use_container_width=True,
-                    hide_index=True,
-                )
-                st.caption(f"{result['row_count']} 行 · {result['elapsed_ms']} ms")
-            else:
-                st.error(result["error"]["message"])
+
+        st.markdown("#### ① 原始表")
+        preview = _preview()
+        tabs = st.tabs(section["tables"])
+        for tab, table in zip(tabs, section["tables"]):
+            with tab:
+                if table in preview:
+                    st.dataframe(
+                        pd.DataFrame(preview[table]["rows"], columns=preview[table]["columns"]),
+                        hide_index=True,
+                        height=220,
+                    )
+                    st.caption(f"{table} · 前 5 行")
+                else:
+                    st.caption("数据未加载")
+
+        st.markdown("#### ② 示例 SQL")
+        st.code(section["sql"], language="sql")
+
+        st.markdown("#### ③ 运行结果")
+        result = _course_result(section["sql"])
+        if result.get("ok"):
+            st.dataframe(
+                pd.DataFrame(result["rows"], columns=result["columns"]),
+                hide_index=True,
+                height=260,
+            )
+            st.caption(f"{result['row_count']} 行 · 自动运行，不需要你输入")
+        else:
+            st.error((result.get("error") or {}).get("message", "执行失败"))
 
 
 # ---------------- 练习 ----------------
@@ -187,11 +218,19 @@ def page_practice() -> None:
 
     with left:
         meta = st.session_state.get("exercise_meta", {})
-        choice = st.selectbox(
-            "跳到题目",
-            ids,
-            index=ids.index(exercise_id) if exercise_id in ids else 0,
-            format_func=lambda x: f"{x} · {meta.get(x, {}).get('topic', '')}",
+        topics = ["全部"] + list(dict.fromkeys(meta[i]["topic"] for i in ids if i in meta))
+        f_topic, f_item = st.columns([1, 2])
+        topic = f_topic.selectbox("类型", topics, key="topic_filter", label_visibility="collapsed")
+        pool = [i for i in ids if topic == "全部" or meta.get(i, {}).get("topic") == topic]
+        choice = f_item.selectbox(
+            "题目",
+            pool,
+            index=pool.index(exercise_id) if exercise_id in pool else 0,
+            format_func=lambda x: (
+                f"{x} · {meta.get(x, {}).get('topic', '')} · "
+                f"{'★' * meta.get(x, {}).get('difficulty', 1)}"
+                f"{'☆' * (3 - meta.get(x, {}).get('difficulty', 1))}"
+            ),
             key=f"pick_{exercise_id}",
             label_visibility="collapsed",
         )
@@ -207,6 +246,20 @@ def page_practice() -> None:
     with right:
         with st.expander("📋 表结构", expanded=False):
             st.code(data.get("schema", ""), language="text")
+
+        with st.expander("📊 数据预览（各表前 5 行）", expanded=False):
+            preview = _preview()
+            if preview:
+                tabs = st.tabs(list(preview.keys()))
+                for tab, name in zip(tabs, preview.keys()):
+                    with tab:
+                        st.dataframe(
+                            pd.DataFrame(preview[name]["rows"], columns=preview[name]["columns"]),
+                            hide_index=True,
+                            height=200,
+                        )
+            else:
+                st.caption("数据未加载")
 
         with st.form(key=f"form_{exercise_id}"):
             sql = st.text_area("你的 SQL", height=200, key=f"sql_{exercise_id}", placeholder="SELECT ...")

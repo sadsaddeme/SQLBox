@@ -25,6 +25,7 @@ app.add_middleware(
 
 # 启动即校验题库：任何一条 reference_sql 跑不出来 -> 直接启动失败
 _EXERCISES = exercises.load()
+_INTERVIEW = interview.load()
 
 # ---------- 入参 ----------
 
@@ -75,6 +76,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "exercises": len(_EXERCISES),
+        "interview": len(_INTERVIEW),
         "llm": "configured" if llm.enabled() else "absent",
         "db": sandbox.DB_PATH.name,
     }
@@ -83,6 +85,17 @@ def health() -> dict:
 @app.get("/api/schema")
 def schema() -> dict:
     return {"summary": sandbox.schema_summary()}
+
+
+@app.get("/api/preview")
+def preview(limit: int = 5) -> dict:
+    """各表前 N 行，给课程和练习页展示「原表」。"""
+    limit = max(1, min(limit, 20))
+    out: dict[str, dict] = {}
+    for table in ("users", "orders", "products", "order_items"):
+        result = sandbox.run_sql(f"SELECT * FROM {table} LIMIT {limit}")
+        out[table] = {"columns": result["columns"], "rows": result["rows"]}
+    return {"tables": out}
 
 
 @app.get("/api/exercises")

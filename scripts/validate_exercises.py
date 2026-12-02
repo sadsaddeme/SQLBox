@@ -59,13 +59,28 @@ def main() -> int:
             f"{len(first['columns']):^4d} {first['elapsed_ms']:^5d}  {'ok' if not problems else ''}"
         )
 
+    # ---- 面试题库 ----
+    iv_path = ROOT / "services" / "sql-api" / "data" / "interview.json"
+    ivs = json.loads(iv_path.read_text(encoding="utf-8"))["questions"]
+    if len(ivs) != 10:
+        problems.append(f"面试题应为 10 道，实际 {len(ivs)}")
+    for q in ivs:
+        try:
+            r = run_sql(q["reference_sql"])
+        except Exception as exc:  # noqa: BLE001
+            problems.append(f"{q['id']}: 面试题执行失败 -> {exc}")
+            continue
+        if r["row_count"] == 0:
+            problems.append(f"{q['id']}: 面试题结果为空")
+        print(f"{q['id']:10s} {q['topic']:8s} {q['difficulty']:^4d} {r['row_count']:^5d} {len(r['columns']):^4d}  ok")
+
     print()
     if problems:
         print("FAIL")
         for p in problems:
             print("  -", p)
         return 1
-    print("PASS 20/20")
+    print(f"PASS {len(exercises)}/{len(exercises)} exercises + {len(ivs)} interview questions")
     return 0
 
 

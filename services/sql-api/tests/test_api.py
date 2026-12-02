@@ -132,9 +132,23 @@ def test_agent_reveals_after_three_attempts():
 def test_interview_report():
     data = client.post(
         "/api/interview/submit",
-        json={"exercise_id": "join_01", "sql": RIGHT_JOIN_01, "elapsed_s": 30},
+        json={
+            "exercise_id": "iv_05",
+            "sql": (
+                "SELECT ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4) "
+                "AS repeat_rate FROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id)"
+            ),
+            "elapsed_s": 30,
+        },
     ).json()
     assert data["ok"] is True
     assert data["score"] >= 70
     assert data["breakdown"]["correctness"] == 40
     assert data["suggest_section"]
+
+
+def test_interview_bank_is_10():
+    from fastapi.testclient import TestClient
+
+    resp = TestClient(main.app).get("/api/health").json()
+    assert resp["interview"] == 10

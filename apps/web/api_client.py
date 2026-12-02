@@ -42,6 +42,10 @@ def schema() -> dict:
     return get("/api/schema")
 
 
+def preview(limit: int = 5) -> dict:
+    return get(f"/api/preview?limit={limit}")
+
+
 def exercises() -> dict:
     return get("/api/exercises")
 
