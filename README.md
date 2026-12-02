@@ -146,6 +146,9 @@ powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 
 打开 <http://127.0.0.1:8501>。四个页面：课程 / 练习 / 聊天 / 面试。
 
+> **以后每次开机**：双击根目录 `start.bat` 启动，双击 `stop.bat` 停止。
+> 服务是普通进程，**重启电脑后需要重新启动一次**，这是正常的；如果提示端口被占用，先跑 `stop.bat`。
+
 **自检命令**
 
 ```powershell
