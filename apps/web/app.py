@@ -32,6 +32,8 @@ defaults = {
     "course_example_result": None,
     "course_chats": {},
     "practice_chats": {},
+    "plan_messages": [],
+    "weakness": None,
     "iv_phase": "idle",
     "iv_data": None,
     "iv_started_at": 0.0,
@@ -81,7 +83,7 @@ def sidebar() -> None:
         if "_nav_target" in st.session_state:
             st.session_state.nav = st.session_state.pop("_nav_target")
 
-        st.radio("导航", ["课程", "练习", "聊天", "面试"], key="nav", label_visibility="collapsed")
+        st.radio("导航", ["课程", "练习", "查缺补漏", "聊天", "面试", "我的"], key="nav", label_visibility="collapsed")
 
         st.divider()
         solved = len(st.session_state.solved)
@@ -270,8 +272,18 @@ def page_practice() -> None:
         st.session_state.solution = None
 
     data = st.session_state.exercise_data or {}
-    ids = st.session_state.get("exercise_ids") or [exercise_id]
-    index = ids.index(exercise_id) + 1 if exercise_id in ids else 1
+    ids = list(st.session_state.get("exercise_ids") or [exercise_id])
+    meta = st.session_state.setdefault("exercise_meta", {})
+    if exercise_id not in ids:
+        # 查缺补漏生成的临时题：插到最前面，并补一份 meta
+        ids = [exercise_id] + ids
+        meta[exercise_id] = {
+            "id": exercise_id,
+            "topic": data.get("topic", "综合案例"),
+            "difficulty": data.get("difficulty", 4),
+            "dataset": data.get("dataset", "shop"),
+        }
+    index = ids.index(exercise_id) + 1
     uid = st.session_state.user_id
     favorites = api.favorites(uid)
 
@@ -332,7 +344,7 @@ def page_practice() -> None:
         key=f"pick_{exercise_id}",
         label_visibility="collapsed",
     )
-    if choice != exercise_id:
+    if choice != exercise_id and exercise_id in pool:
         jump("练习", choice)
 
     st.divider()
@@ -398,7 +410,11 @@ def page_practice() -> None:
     cols = st.columns(3)
     if cols[0].button("要提示", use_container_width=True):
         hint = api.agent_hint(st.session_state.session_id)
-        st.session_state.last_hint = hint.get("hint") or hint.get("message")
+        text = hint.get("hint") or hint.get("message") or ""
+        st.session_state.last_hint = text
+        chats = st.session_state.practice_chats.setdefault(exercise_id, [])
+        chats.append({"role": "user", "content": "给个提示"})
+        chats.append({"role": "assistant", "content": f"（第 {hint.get('hint_level', 1)} 级）{text}"})
         if st.session_state.exercise_data:
             st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
             st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
@@ -418,7 +434,6 @@ def page_practice() -> None:
         else:
             st.toast("已经是最后一题了")
 
-    _collections(uid, ids)
 
     with st.expander("💬 问教练（每题最多 3 级提示）", expanded=False):
         chats = st.session_state.practice_chats.setdefault(exercise_id, [])
@@ -502,25 +517,91 @@ def _ask(text: str) -> None:
     st.rerun()
 
 
+def _plan_ask(text: str) -> None:
+    st.session_state.plan_messages.append({"role": "user", "content": text})
+    try:
+        reply = api.plan_chat(st.session_state.user_id, text).get("reply", "")
+    except Exception as exc:  # noqa: BLE001
+        reply = f"（后端不可用：{exc}）"
+    st.session_state.plan_messages.append({"role": "assistant", "content": reply})
+    st.rerun()
+
+
 def page_chat() -> None:
-    data = st.session_state.get("exercise_data") or {}
-    st.subheader("聊天 · 只聊当前这道题")
-    st.caption(f"正在讨论：{st.session_state.exercise_id} · {data.get('topic', '')}")
-    if data.get("question"):
-        st.info(f"当前题目：{data['question']}")
-
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.write(message["content"])
-
+    st.subheader("学习规划 · 不绑定具体题目")
+    st.caption("根据你的错题和收藏，给学习顺序与练习建议。")
+    for item in st.session_state.plan_messages[-8:]:
+        who = "你" if item["role"] == "user" else "规划助手"
+        st.markdown(f"**{who}**：{item['content']}")
     quick = st.columns(3)
-    for col, text in zip(quick, ["我的 SQL 错在哪？", "给个提示", "为什么这里要 GROUP BY？"]):
+    for col, text in zip(quick, ["给我一个学习计划", "先学哪一章？", "帮我复盘"]):
         if col.button(text, use_container_width=True):
-            _ask(text)
-
-    prompt = st.chat_input("问点什么，比如：为什么这里要连表？")
+            _plan_ask(text)
+    prompt = st.chat_input("比如：我 JOIN 总写错，怎么练？")
     if prompt:
-        _ask(prompt)
+        _plan_ask(prompt)
+
+
+def page_weakness() -> None:
+    st.subheader("查缺补漏 · 综合题")
+    uid = st.session_state.user_id
+    wrong = api.wrong_list(uid)
+    favs = api.favorite_items(uid)
+    top = st.columns(2)
+    top[0].metric("错题", len(wrong))
+    top[1].metric("收藏", len(favs))
+    st.caption("把错题/收藏涉及的考点综合起来，用现有数据集现场生成一道综合题。")
+
+    if st.button("生成一道综合题", type="primary"):
+        st.session_state.weakness = api.weakness_generate(uid)
+
+    item = st.session_state.get("weakness") or {}
+    if item.get("ok"):
+        st.info(f"生成依据：{item.get('reason')}")
+        st.markdown(f"### {item.get('question')}")
+        st.caption(f"数据集：{item.get('dataset')} · 4 星 · 考点：{item.get('topic')}")
+        if st.button("去练习这道题"):
+            jump("练习", item["id"])
+    elif item:
+        st.warning((item.get("error") or {}).get("message", "生成失败"))
+
+
+def page_mine() -> None:
+    st.subheader("我的 · 收藏夹 / 错题集")
+    uid = st.session_state.user_id
+    tab_fav, tab_wrong = st.tabs(["⭐ 收藏", "❌ 错题"])
+
+    with tab_fav:
+        items = api.favorite_items(uid)
+        if not items:
+            st.caption("还没有收藏。练习页右上角点「☆ 收藏」。")
+        for item in items:
+            eid = item["exercise_id"]
+            with st.expander(f"{eid}"):
+                note = st.text_input("收藏理由", value=item.get("note", ""), key=f"note_{eid}")
+                cols = st.columns(3)
+                if cols[0].button("保存理由", key=f"save_{eid}"):
+                    api.set_note(uid, eid, note)
+                    st.toast("已保存")
+                if cols[1].button("去练习", key=f"go_{eid}"):
+                    jump("练习", eid)
+                if cols[2].button("取消收藏", key=f"unfav_{eid}"):
+                    api.favorite_toggle(uid, eid)
+                    st.rerun()
+
+    with tab_wrong:
+        wrong = api.wrong_list(uid)
+        if not wrong:
+            st.caption("错题集是空的。做错会自动进来，做对自动移出。")
+        for item in wrong:
+            eid = item["exercise_id"]
+            row = st.columns([3, 1, 1])
+            row[0].markdown(f"**{eid}** · 错 {item['times']} 次")
+            if row[1].button("去练习", key=f"wgo_{eid}"):
+                jump("练习", eid)
+            if row[2].button("移除", key=f"wrm_{eid}"):
+                api.wrong_clear(uid, eid)
+                st.rerun()
 
 
 # ---------------- 面试 ----------------
@@ -628,7 +709,7 @@ def page_interview() -> None:
                     }
                     for question in questions
                 ]
-                st.session_state.iv_report = api.interview_round_submit(answers)
+                st.session_state.iv_report = api.interview_round_submit(answers, st.session_state.get("user_id"))
                 st.session_state.iv_phase = "done"
                 st.rerun()
             return
@@ -652,7 +733,7 @@ def page_interview() -> None:
             submitted = st.form_submit_button("提交并评分", type="primary")
         if submitted:
             elapsed = time.time() - st.session_state.iv_started_at
-            st.session_state.iv_report = api.interview_submit(data.get("exercise_id", ""), sql, elapsed)
+            st.session_state.iv_report = api.interview_submit(data.get("exercise_id", ""), sql, elapsed, st.session_state.get("user_id"))
             st.session_state.iv_phase = "done"
             st.rerun()
         return
@@ -684,6 +765,18 @@ def page_interview() -> None:
                 _single_report(item)
     else:
         _single_report(report)
+
+    st.markdown("#### 复盘")
+    reports = report.get("reports") or [report]
+    passed_count = sum(1 for r in reports if r.get("passed"))
+    st.markdown(f"- 本次 {len(reports)} 题，通过 {passed_count} 题。")
+    low = [r for r in reports if r.get("score", 0) < 70]
+    for r in low:
+        note = (r.get("notes") or {}).get("correctness", "")
+        st.markdown(f"- **{r.get('topic', '')}**：{note} 建议回看 {r.get('suggest_section', '')}")
+    if not low:
+        st.markdown("- 全部通过，建议下一场提高难度或换数据集。")
+    st.caption("复盘基于本次答题结果与错题记录生成。")
 
     cols = st.columns(2)
     if cols[0].button("再面一次", use_container_width=True):
@@ -717,5 +810,12 @@ if _qp_ex and _qp_ex in (st.session_state.get("exercise_ids") or []) and st.sess
 
 sidebar()
 
-PAGES = {"课程": page_course, "练习": page_practice, "聊天": page_chat, "面试": page_interview}
+PAGES = {
+    "课程": page_course,
+    "练习": page_practice,
+    "查缺补漏": page_weakness,
+    "聊天": page_chat,
+    "面试": page_interview,
+    "我的": page_mine,
+}
 PAGES[st.session_state.nav]()

@@ -79,6 +79,14 @@ def all_exercises() -> list[Exercise]:
     return load()
 
 
+def register(ex: Exercise, expected_result: dict) -> None:
+    """注册一道运行时生成的题（查缺补漏用），使其可被 start/execute 使用。"""
+    load()
+    _exercises.append(ex)
+    _by_id[ex.id] = ex
+    _expected[ex.id] = expected_result
+
+
 def get(exercise_id: str) -> Exercise:
     load()
     if exercise_id not in _by_id:

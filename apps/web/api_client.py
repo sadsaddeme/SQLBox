@@ -91,8 +91,24 @@ def agent_trace(goal: str, exercise_id: str, sql: str | None = None, dataset: st
     return post("/api/agent/trace", payload)
 
 
-def favorite_toggle(user_id: str, exercise_id: str) -> dict:
-    return post("/api/user/favorite", {"user_id": user_id, "exercise_id": exercise_id})
+def favorite_toggle(user_id: str, exercise_id: str, note: str = "") -> dict:
+    return post("/api/user/favorite", {"user_id": user_id, "exercise_id": exercise_id, "note": note})
+
+
+def favorite_items(user_id: str) -> list[dict]:
+    return get(f"/api/user/favorites?user_id={user_id}")["items"]
+
+
+def set_note(user_id: str, exercise_id: str, note: str) -> dict:
+    return post("/api/user/note", {"user_id": user_id, "exercise_id": exercise_id, "note": note})
+
+
+def weakness_generate(user_id: str) -> dict:
+    return post("/api/weakness/generate", {"user_id": user_id})
+
+
+def plan_chat(user_id: str, message: str) -> dict:
+    return post("/api/plan/chat", {"user_id": user_id, "message": message})
 
 
 def favorites(user_id: str) -> list[str]:
@@ -120,9 +136,15 @@ def interview_round_start() -> dict:
     return post("/api/interview/round/start", {})
 
 
-def interview_round_submit(answers: list[dict]) -> dict:
-    return post("/api/interview/round/submit", {"answers": answers})
+def interview_round_submit(answers: list[dict], user_id: str | None = None) -> dict:
+    payload: dict = {"answers": answers}
+    if user_id:
+        payload["user_id"] = user_id
+    return post("/api/interview/round/submit", payload)
 
 
-def interview_submit(exercise_id: str, sql: str, elapsed_s: float) -> dict:
-    return post("/api/interview/submit", {"exercise_id": exercise_id, "sql": sql, "elapsed_s": elapsed_s})
+def interview_submit(exercise_id: str, sql: str, elapsed_s: float, user_id: str | None = None) -> dict:
+    payload = {"exercise_id": exercise_id, "sql": sql, "elapsed_s": elapsed_s}
+    if user_id:
+        payload["user_id"] = user_id
+    return post("/api/interview/submit", payload)

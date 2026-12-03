@@ -72,6 +72,7 @@ class InterviewSubmitIn(BaseModel):
     exercise_id: str
     sql: str = Field(min_length=1, max_length=4000)
     elapsed_s: float = 0.0
+    user_id: str | None = None
 
 
 class AnswerIn(BaseModel):
@@ -82,6 +83,7 @@ class AnswerIn(BaseModel):
 
 class RoundSubmitIn(BaseModel):
     answers: list[AnswerIn] = Field(min_length=1, max_length=5)
+    user_id: str | None = None
 
 
 class GenerateIn(BaseModel):
@@ -240,17 +242,59 @@ def agent_tools() -> dict:
 class FavoriteIn(BaseModel):
     user_id: str
     exercise_id: str
+    note: str = ""
+
+
+class NoteIn(BaseModel):
+    user_id: str
+    exercise_id: str
+    note: str = ""
 
 
 @app.post("/api/user/favorite")
 def user_favorite(body: FavoriteIn) -> dict:
-    favorited = user_state.toggle_favorite(body.user_id, body.exercise_id)
+    favorited = user_state.toggle_favorite(body.user_id, body.exercise_id, body.note)
     return {"ok": True, "favorited": favorited}
 
 
 @app.get("/api/user/favorites")
 def user_favorites(user_id: str) -> dict:
-    return {"items": user_state.list_favorites(user_id)}
+    return {"items": user_state.favorite_items(user_id)}
+
+
+@app.post("/api/user/note")
+def user_note(body: NoteIn) -> dict:
+    user_state.set_note(body.user_id, body.exercise_id, body.note)
+    return {"ok": True}
+
+
+# ---------- 查缺补漏 ----------
+
+
+class WeaknessIn(BaseModel):
+    user_id: str
+
+
+@app.post("/api/weakness/generate")
+def weakness_generate(body: WeaknessIn) -> dict:
+    import weakness_agent
+
+    item = weakness_agent.generate(body.user_id)
+    if not item:
+        return {"ok": False, "error": {"type": "generate_failed", "message": "生成失败，再试一次。"}}
+    return {"ok": True, **item}
+
+
+class PlanIn(BaseModel):
+    user_id: str
+    message: str = ""
+
+
+@app.post("/api/plan/chat")
+def plan_chat(body: PlanIn) -> dict:
+    import plan_agent
+
+    return {"ok": True, "reply": plan_agent.reply(body.user_id, body.message)}
 
 
 @app.get("/api/user/wrong")
@@ -300,7 +344,13 @@ def interview_generate(body: "GenerateIn | None" = None) -> dict:
 
 @app.post("/api/interview/submit")
 def interview_submit(body: InterviewSubmitIn) -> dict:
-    return interview.submit(body.exercise_id, body.sql, body.elapsed_s)
+    report = interview.submit(body.exercise_id, body.sql, body.elapsed_s)
+    if body.user_id:
+        if report.get("match"):
+            user_state.clear_wrong(body.user_id, body.exercise_id)
+        else:
+            user_state.record_wrong(body.user_id, body.exercise_id, body.sql)
+    return report
 
 
 @app.post("/api/interview/round/start")
@@ -310,4 +360,11 @@ def interview_round_start() -> dict:
 
 @app.post("/api/interview/round/submit")
 def interview_round_submit(body: RoundSubmitIn) -> dict:
-    return interview.grade_round([a.model_dump() for a in body.answers])
+    result = interview.grade_round([a.model_dump() for a in body.answers])
+    if body.user_id:
+        for answer, report in zip(body.answers, result.get("reports", [])):
+            if report.get("match"):
+                user_state.clear_wrong(body.user_id, answer.exercise_id)
+            else:
+                user_state.record_wrong(body.user_id, answer.exercise_id, answer.sql)
+    return result

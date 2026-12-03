@@ -1,9 +1,4 @@
-"""用户态存储：收藏夹、错题集。
-
-用独立可写库 state.db（教学库仍是只读，两者不混）。
-user_id 目前来自浏览器 URL 的 ?uid=，换浏览器就是另一个人；
-将来接账号体系时把它换成真实用户 id 即可。
-"""
+"""用户态：收藏（带理由）、错题。"""
 from __future__ import annotations
 
 import sqlite3
@@ -16,31 +11,18 @@ DB_PATH = Path(__file__).resolve().parent / "state.db"
 def _conn() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=5)
     conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS favorites (
-            user_id TEXT NOT NULL,
-            exercise_id TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            PRIMARY KEY (user_id, exercise_id)
-        )
-        """
+        "CREATE TABLE IF NOT EXISTS favorites (user_id TEXT, exercise_id TEXT, note TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, PRIMARY KEY (user_id, exercise_id))"
     )
     conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS wrong (
-            user_id TEXT NOT NULL,
-            exercise_id TEXT NOT NULL,
-            sql TEXT NOT NULL,
-            times INTEGER NOT NULL DEFAULT 1,
-            updated_at REAL NOT NULL,
-            PRIMARY KEY (user_id, exercise_id)
-        )
-        """
+        "CREATE TABLE IF NOT EXISTS wrong (user_id TEXT, exercise_id TEXT, sql TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1, updated_at REAL NOT NULL, PRIMARY KEY (user_id, exercise_id))"
     )
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(favorites)")}
+    if "note" not in cols:
+        conn.execute("ALTER TABLE favorites ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     return conn
 
 
-def toggle_favorite(user_id: str, exercise_id: str) -> bool:
+def toggle_favorite(user_id: str, exercise_id: str, note: str = "") -> bool:
     conn = _conn()
     try:
         row = conn.execute(
@@ -51,8 +33,8 @@ def toggle_favorite(user_id: str, exercise_id: str) -> bool:
             conn.commit()
             return False
         conn.execute(
-            "INSERT INTO favorites (user_id, exercise_id, created_at) VALUES (?, ?, ?)",
-            (user_id, exercise_id, time.time()),
+            "INSERT INTO favorites (user_id, exercise_id, note, created_at) VALUES (?, ?, ?, ?)",
+            (user_id, exercise_id, note, time.time()),
         )
         conn.commit()
         return True
@@ -60,13 +42,38 @@ def toggle_favorite(user_id: str, exercise_id: str) -> bool:
         conn.close()
 
 
+def set_note(user_id: str, exercise_id: str, note: str) -> None:
+    conn = _conn()
+    try:
+        conn.execute(
+            "UPDATE favorites SET note=? WHERE user_id=? AND exercise_id=?", (note, user_id, exercise_id)
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def list_favorites(user_id: str) -> list[str]:
     conn = _conn()
     try:
+        return [
+            r[0]
+            for r in conn.execute(
+                "SELECT exercise_id FROM favorites WHERE user_id=? ORDER BY created_at DESC", (user_id,)
+            ).fetchall()
+        ]
+    finally:
+        conn.close()
+
+
+def favorite_items(user_id: str) -> list[dict]:
+    conn = _conn()
+    try:
         rows = conn.execute(
-            "SELECT exercise_id FROM favorites WHERE user_id=? ORDER BY created_at DESC", (user_id,)
+            "SELECT exercise_id, note, created_at FROM favorites WHERE user_id=? ORDER BY created_at DESC",
+            (user_id,),
         ).fetchall()
-        return [r[0] for r in rows]
+        return [{"exercise_id": r[0], "note": r[1] or "", "created_at": r[2]} for r in rows]
     finally:
         conn.close()
 
@@ -101,7 +108,8 @@ def list_wrong(user_id: str) -> list[dict]:
     conn = _conn()
     try:
         rows = conn.execute(
-            "SELECT exercise_id, times, updated_at FROM wrong WHERE user_id=? ORDER BY updated_at DESC", (user_id,)
+            "SELECT exercise_id, times, updated_at FROM wrong WHERE user_id=? ORDER BY updated_at DESC",
+            (user_id,),
         ).fetchall()
         return [{"exercise_id": r[0], "times": r[1], "updated_at": r[2]} for r in rows]
     finally:
