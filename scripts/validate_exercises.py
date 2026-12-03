@@ -25,11 +25,11 @@ MIN_PER_TOPIC = {
     "CTE 与集合": 8,
     "综合案例": 10,
 }
-TOTAL = 210
+TOTAL = 231
 DATASET_MIN = {
     "shop": 100, "school": 15, "hr": 15,
     "movie": 10, "hospital": 10, "logistics": 10, "library": 10,
-    "bank": 10, "flights": 10, "restaurant": 10, "music": 10,
+    "bank": 10, "flights": 10, "restaurant": 10, "music": 10, "app": 12,
 }
 
 
@@ -96,8 +96,8 @@ def main() -> int:
     # ---- 面试题库 ----
     iv_path = ROOT / "services" / "sql-api" / "data" / "interview.json"
     ivs = json.loads(iv_path.read_text(encoding="utf-8"))["questions"]
-    if len(ivs) < 150:
-        problems.append(f"面试题应不少于 150 道，实际 {len(ivs)}")
+    if len(ivs) < 160:
+        problems.append(f"面试题应不少于 160 道，实际 {len(ivs)}")
     levels = {q.get("difficulty") for q in ivs}
     if not {1, 2, 3}.issubset(levels):
         problems.append(f"面试题难度档不全：{sorted(levels)}")

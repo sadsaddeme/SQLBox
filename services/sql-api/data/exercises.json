@@ -1291,6 +1291,34 @@
       "dataset": "shop"
     },
     {
+      "dataset": "shop",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询每个用户最近一次下单的订单 id、金额和下单时间。",
+      "reference_sql": "WITH t AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS rn FROM orders o) SELECT u.name, t.id, t.amount, t.created_at FROM t JOIN users u ON u.id = t.user_id WHERE t.rn = 1 ORDER BY u.id;",
+      "hints": [
+        "按用户给订单倒序编号。",
+        "取 rn = 1。",
+        "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC)。"
+      ],
+      "order_matters": true,
+      "id": "shop_h01"
+    },
+    {
+      "dataset": "shop",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询销售额最高的 5 个商品及它们的累计销售占比（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH t AS (SELECT p.name AS name, SUM(oi.quantity * p.price) AS revenue FROM order_items oi JOIN products p ON p.id = oi.product_id GROUP BY p.id, p.name) SELECT name, revenue, ROUND(100.0 * SUM(revenue) OVER (ORDER BY revenue DESC, name) / (SELECT SUM(revenue) FROM t), 2) AS cum_pct FROM t ORDER BY revenue DESC, name LIMIT 5;",
+      "hints": [
+        "先算每个商品销售额。",
+        "累计用 SUM() OVER。",
+        "分母是全部销售额。"
+      ],
+      "order_matters": true,
+      "id": "shop_h02"
+    },
+    {
       "question": "查询每个城市订单额排名前 2 的用户（城市、姓名、总额、名次）。",
       "reference_sql": "WITH t AS (SELECT u.city AS city, u.name AS name, SUM(o.amount) AS total FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name, u.city), r AS (SELECT city, name, total, ROW_NUMBER() OVER (PARTITION BY city ORDER BY total DESC, name ASC) AS rn FROM t) SELECT city, name, total, rn FROM r WHERE rn <= 2 ORDER BY city, rn;",
       "hints": [
@@ -1613,6 +1641,34 @@
       ]
     },
     {
+      "dataset": "school",
+      "topic": "函数与 CASE",
+      "difficulty": 4,
+      "question": "把各班成绩做行转列：每个班一行，列出「数据库」「操作系统」「数据结构」三门课的平均分（保留 1 位小数）。",
+      "reference_sql": "SELECT st.class, ROUND(AVG(CASE WHEN c.name = '数据库' THEN s.score END), 1) AS db_avg, ROUND(AVG(CASE WHEN c.name = '操作系统' THEN s.score END), 1) AS os_avg, ROUND(AVG(CASE WHEN c.name = '数据结构' THEN s.score END), 1) AS ds_avg FROM scores s JOIN students st ON st.id = s.student_id JOIN courses c ON c.id = s.course_id GROUP BY st.class ORDER BY st.class;",
+      "hints": [
+        "行转列用 CASE WHEN + AVG。",
+        "按班级分组。",
+        "CASE WHEN c.name='数据库' THEN score END。"
+      ],
+      "order_matters": true,
+      "id": "school_h01"
+    },
+    {
+      "dataset": "school",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询每个班总分前 2 名的学生（班级、姓名、总分）。",
+      "reference_sql": "WITH t AS (SELECT st.class AS class, st.name AS name, SUM(s.score) AS total FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.id, st.name, st.class), r AS (SELECT class, name, total, ROW_NUMBER() OVER (PARTITION BY class ORDER BY total DESC, name ASC) AS rn FROM t) SELECT class, name, total FROM r WHERE rn <= 2 ORDER BY class, rn;",
+      "hints": [
+        "先算每人总分。",
+        "按班分区排名。",
+        "ROW_NUMBER() OVER (PARTITION BY class ORDER BY total DESC)。"
+      ],
+      "order_matters": true,
+      "id": "school_h02"
+    },
+    {
       "id": "hr_01",
       "dataset": "hr",
       "topic": "SELECT / WHERE",
@@ -1821,6 +1877,34 @@
         "阈值是 25000 和 15000。",
         "GROUP BY band ORDER BY cnt DESC。"
       ]
+    },
+    {
+      "dataset": "hr",
+      "topic": "综合案例",
+      "difficulty": 3,
+      "question": "计算每个部门的薪资总额占公司总薪资的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT d.name, ROUND(100.0 * SUM(e.salary) / (SELECT SUM(salary) FROM employees), 2) AS pct FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.id, d.name ORDER BY pct DESC;",
+      "hints": [
+        "先按部门汇总。",
+        "分母是公司总薪资。",
+        "100.0 * SUM(...) / (SELECT SUM(...))。"
+      ],
+      "order_matters": true,
+      "id": "hr_h02"
+    },
+    {
+      "dataset": "hr",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "计算每个部门的薪资中位数（保留 1 位小数）。",
+      "reference_sql": "WITH t AS (SELECT dept_id, salary, ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary) AS rn, COUNT(*) OVER (PARTITION BY dept_id) AS cnt FROM employees) SELECT d.name, ROUND(AVG(t.salary), 1) AS median FROM t JOIN departments d ON d.id = t.dept_id WHERE t.rn IN ((t.cnt + 1) / 2, (t.cnt + 2) / 2) GROUP BY d.id, d.name ORDER BY median DESC;",
+      "hints": [
+        "中位数取排序后的中间一到两个值。",
+        "cnt 是每组人数。",
+        "rn IN ((cnt+1)/2, (cnt+2)/2)。"
+      ],
+      "order_matters": true,
+      "id": "hr_h01"
     },
     {
       "dataset": "movie",
@@ -2523,6 +2607,20 @@
       "id": "bnk_10"
     },
     {
+      "dataset": "bank",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "统计每月交易总额和环比增长率（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH m AS (SELECT substr(created_at, 1, 7) AS ym, SUM(amount) AS total FROM transactions GROUP BY ym) SELECT ym, total, ROUND(100.0 * (total - LAG(total) OVER (ORDER BY ym)) / LAG(total) OVER (ORDER BY ym), 2) AS mom FROM m ORDER BY ym;",
+      "hints": [
+        "按月汇总交易额。",
+        "LAG 取上月。",
+        "ROUND(... , 2)。"
+      ],
+      "order_matters": true,
+      "id": "bank_h01"
+    },
+    {
       "dataset": "flights",
       "topic": "SELECT / WHERE",
       "difficulty": 1,
@@ -2803,6 +2901,20 @@
       "id": "res_10"
     },
     {
+      "dataset": "restaurant",
+      "topic": "函数与 CASE",
+      "difficulty": 4,
+      "question": "把每日销售额做行转列：每天一行，列出「主食」「饮品」「甜点」三个分类的销售额。",
+      "reference_sql": "SELECT o.created_at, SUM(CASE WHEN oi.category = '主食' THEN oi.price * oi.qty ELSE 0 END) AS staple, SUM(CASE WHEN oi.category = '饮品' THEN oi.price * oi.qty ELSE 0 END) AS drink, SUM(CASE WHEN oi.category = '甜点' THEN oi.price * oi.qty ELSE 0 END) AS dessert FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.created_at ORDER BY o.created_at;",
+      "hints": [
+        "行转列用 CASE + SUM。",
+        "金额是 price*qty。",
+        "GROUP BY 日期。"
+      ],
+      "order_matters": true,
+      "id": "restaurant_h01"
+    },
+    {
       "dataset": "music",
       "topic": "SELECT / WHERE",
       "difficulty": 1,
@@ -2941,6 +3053,188 @@
       ],
       "order_matters": true,
       "id": "mus_07"
+    },
+    {
+      "dataset": "music",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询每个歌手播放量最高的那首歌（歌手、歌名、播放量）。",
+      "reference_sql": "WITH t AS (SELECT s.singer AS singer, s.name AS name, COUNT(*) AS plays FROM plays p JOIN songs s ON s.id = p.song_id GROUP BY s.id, s.name, s.singer), r AS (SELECT singer, name, plays, ROW_NUMBER() OVER (PARTITION BY singer ORDER BY plays DESC, name ASC) AS rn FROM t) SELECT singer, name, plays FROM r WHERE rn = 1 ORDER BY plays DESC;",
+      "hints": [
+        "先算每首歌播放量。",
+        "按歌手分区排名。",
+        "ROW_NUMBER() OVER (PARTITION BY singer ORDER BY plays DESC)。"
+      ],
+      "order_matters": true,
+      "id": "music_h01"
+    },
+    {
+      "dataset": "app",
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "统计每个城市的登录人数（去重），按人数降序。",
+      "reference_sql": "SELECT u.city, COUNT(DISTINCT e.user_id) AS users FROM events e JOIN app_users u ON u.id = e.user_id WHERE e.event_type = 'login' GROUP BY u.city ORDER BY users DESC;",
+      "hints": [
+        "城市在 app_users。",
+        "去重用户。",
+        "GROUP BY u.city。"
+      ],
+      "order_matters": true,
+      "id": "app_h07"
+    },
+    {
+      "dataset": "app",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "统计每天有多少人去重登录（DAU），按日期升序。",
+      "reference_sql": "SELECT event_date, COUNT(DISTINCT user_id) AS dau FROM events WHERE event_type = 'login' GROUP BY event_date ORDER BY event_date;",
+      "hints": [
+        "按日期分组。",
+        "去重人数用 COUNT(DISTINCT user_id)。",
+        "WHERE event_type = 'login'。"
+      ],
+      "order_matters": true,
+      "id": "app_h01"
+    },
+    {
+      "dataset": "app",
+      "topic": "综合案例",
+      "difficulty": 3,
+      "question": "统计浏览、加购、下单三个环节各有多少去重用户。",
+      "reference_sql": "SELECT event_type, COUNT(DISTINCT user_id) AS users FROM events WHERE event_type IN ('view', 'cart', 'order') GROUP BY event_type ORDER BY users DESC;",
+      "hints": [
+        "三个环节用 IN 过滤。",
+        "去重用户 COUNT(DISTINCT)。",
+        "GROUP BY event_type。"
+      ],
+      "order_matters": true,
+      "id": "app_h04"
+    },
+    {
+      "dataset": "app",
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询每个用户最近一次登录日期，按用户 id 升序。",
+      "reference_sql": "SELECT u.name, MAX(e.event_date) AS last_login FROM app_users u JOIN events e ON e.user_id = u.id AND e.event_type = 'login' GROUP BY u.id, u.name ORDER BY u.id;",
+      "hints": [
+        "登录记录在 events。",
+        "最近一次用 MAX(date)。",
+        "GROUP BY u.id, u.name。"
+      ],
+      "order_matters": true,
+      "id": "app_h05"
+    },
+    {
+      "dataset": "app",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "统计每天有多少人去重下单，按日期升序。",
+      "reference_sql": "SELECT event_date, COUNT(DISTINCT user_id) AS buyers FROM events WHERE event_type = 'order' GROUP BY event_date ORDER BY event_date;",
+      "hints": [
+        "只统计下单事件。",
+        "去重用户数。",
+        "GROUP BY event_date。"
+      ],
+      "order_matters": true,
+      "id": "app_h06"
+    },
+    {
+      "dataset": "app",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询登录天数不少于 2 天的用户姓名和天数。",
+      "reference_sql": "SELECT u.name, COUNT(DISTINCT e.event_date) AS days FROM events e JOIN app_users u ON u.id = e.user_id WHERE e.event_type = 'login' GROUP BY u.id, u.name HAVING COUNT(DISTINCT e.event_date) >= 2 ORDER BY days DESC, u.id;",
+      "hints": [
+        "按用户统计不同登录日期。",
+        "COUNT(DISTINCT event_date)。",
+        "HAVING 过滤天数。"
+      ],
+      "order_matters": true,
+      "id": "app_h08"
+    },
+    {
+      "dataset": "app",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 3,
+      "question": "查询登录天数最多的前 5 个用户（姓名、天数）。",
+      "reference_sql": "SELECT u.name, COUNT(DISTINCT e.event_date) AS days FROM events e JOIN app_users u ON u.id = e.user_id WHERE e.event_type = 'login' GROUP BY u.id, u.name ORDER BY days DESC, u.id ASC LIMIT 5;",
+      "hints": [
+        "按用户数登录天数。",
+        "降序取前 5。",
+        "ORDER BY days DESC LIMIT 5。"
+      ],
+      "order_matters": true,
+      "id": "app_h11"
+    },
+    {
+      "dataset": "app",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "找出连续登录 3 天及以上的用户，返回姓名、连续天数、起始日期。",
+      "reference_sql": "WITH t AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), g AS (SELECT user_id, event_date, date(event_date, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date) || ' day') AS grp FROM t), s AS (SELECT user_id, grp, COUNT(*) AS days, MIN(event_date) AS start_date FROM g GROUP BY user_id, grp) SELECT u.name, s.days, s.start_date FROM s JOIN app_users u ON u.id = s.user_id WHERE s.days >= 3 ORDER BY s.days DESC, u.id;",
+      "hints": [
+        "连续问题用『日期 - 行号』分组。",
+        "ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date)。",
+        "date(event_date, '-'||rn||' day') 得到分组键。"
+      ],
+      "order_matters": true,
+      "id": "app_h02"
+    },
+    {
+      "dataset": "app",
+      "topic": "综合案例",
+      "difficulty": 4,
+      "question": "计算每天的次日留存率（当天登录的人里，第二天还登录的比例，保留 4 位小数）。",
+      "reference_sql": "WITH d AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), r AS (SELECT d.event_date, d.user_id, CASE WHEN EXISTS (SELECT 1 FROM d d2 WHERE d2.user_id = d.user_id AND d2.event_date = date(d.event_date, '+1 day')) THEN 1 ELSE 0 END AS retained FROM d) SELECT event_date, COUNT(*) AS users, SUM(retained) AS retained_users, ROUND(1.0 * SUM(retained) / COUNT(*), 4) AS rate FROM r GROUP BY event_date ORDER BY event_date;",
+      "hints": [
+        "先取每天登录的去重用户。",
+        "用 EXISTS 判断第二天是否也登录。",
+        "按天统计比例。"
+      ],
+      "order_matters": true,
+      "id": "app_h03"
+    },
+    {
+      "dataset": "app",
+      "topic": "子查询",
+      "difficulty": 4,
+      "question": "查询 2024-03-05 之后每天有多少『当天首次登录』的新用户，按日期升序。",
+      "reference_sql": "WITH f AS (SELECT user_id, MIN(event_date) AS first_date FROM events WHERE event_type = 'login' GROUP BY user_id) SELECT first_date, COUNT(*) AS new_users FROM f WHERE first_date > '2024-03-05' GROUP BY first_date ORDER BY first_date;",
+      "hints": [
+        "首次登录 = 每个用户的 MIN(date)。",
+        "再按日期分组。",
+        "WHERE first_date > '2024-03-05'。"
+      ],
+      "order_matters": true,
+      "id": "app_h09"
+    },
+    {
+      "dataset": "app",
+      "topic": "综合案例",
+      "difficulty": 4,
+      "question": "计算下单转化率：下单用户数 ÷ 浏览用户数（保留 4 位小数）。",
+      "reference_sql": "SELECT ROUND(1.0 * (SELECT COUNT(DISTINCT user_id) FROM events WHERE event_type = 'order') / (SELECT COUNT(DISTINCT user_id) FROM events WHERE event_type = 'view'), 4) AS cvr;",
+      "hints": [
+        "分子是下单去重用户。",
+        "分母是浏览去重用户。",
+        "两个标量子查询相除。"
+      ],
+      "order_matters": false,
+      "id": "app_h10"
+    },
+    {
+      "dataset": "app",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询连续登录天数最长的用户姓名和天数。",
+      "reference_sql": "WITH t AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), g AS (SELECT user_id, event_date, date(event_date, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date) || ' day') AS grp FROM t), s AS (SELECT user_id, COUNT(*) AS days FROM g GROUP BY user_id, grp) SELECT u.name, s.days FROM s JOIN app_users u ON u.id = s.user_id ORDER BY s.days DESC, u.id ASC LIMIT 1;",
+      "hints": [
+        "先算每段连续区间。",
+        "取每段天数最大值。",
+        "ORDER BY days DESC LIMIT 1。"
+      ],
+      "order_matters": true,
+      "id": "app_h12"
     }
   ]
 }

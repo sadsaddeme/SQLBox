@@ -87,6 +87,13 @@ DATASETS: dict[str, dict] = {
         "seed": "seed_music.sql",
         "tables": ["listeners", "songs", "plays"],
     },
+    "app": {
+        "label": "App 活跃",
+        "db": "app.db",
+        "schema": "schema_app.sql",
+        "seed": "seed_app.sql",
+        "tables": ["app_users", "events"],
+    },
 }
 
 DEFAULT = "shop"

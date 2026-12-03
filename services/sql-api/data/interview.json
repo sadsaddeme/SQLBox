@@ -2,484 +2,52 @@
   "version": 2,
   "questions": [
     {
-      "dataset": "shop",
+      "dataset": "bank",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "电商团队复盘订单：统计订单总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o;",
-      "id": "iv_shop_01"
+      "question": "银行反洗钱与经营分析：统计交易总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM transactions t;",
+      "id": "iv_bank_01"
     },
     {
-      "dataset": "shop",
+      "dataset": "bank",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "电商团队复盘订单：统计订单金额高于 187 的订单有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 187;",
-      "id": "iv_shop_02"
+      "question": "银行反洗钱与经营分析：统计交易金额高于 1088 的交易有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE t.amount > 1088;",
+      "id": "iv_bank_02"
     },
     {
-      "dataset": "shop",
-      "difficulty": 1,
-      "topic": "排名",
-      "question": "电商团队复盘订单：查询订单金额最高的前 5 条订单（显示名称与订单金额）。",
-      "reference_sql": "SELECT u.name AS name, o.amount AS metric FROM orders o JOIN users u ON u.id = o.user_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_shop_03"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "电商团队复盘订单：统计每个城市的订单数，按数量降序。",
-      "reference_sql": "SELECT u.city AS cat, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY cnt DESC;",
-      "id": "iv_shop_04"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "电商团队复盘订单：统计每个城市的订单金额总和，按总额降序。",
-      "reference_sql": "SELECT u.city AS cat, SUM(o.amount) AS total FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY total DESC;",
-      "id": "iv_shop_05"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "电商团队复盘订单：统计每个城市的平均订单金额（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT u.city AS cat, ROUND(AVG(o.amount), 1) AS avg_metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY avg_metric DESC;",
-      "id": "iv_shop_06"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "电商团队复盘订单：查询订单数不少于 2 的城市。",
-      "reference_sql": "SELECT u.city AS cat, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city HAVING COUNT(*) >= 2;",
-      "id": "iv_shop_07"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "电商团队复盘订单：统计订单金额高于整体平均值的订单数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > (SELECT AVG(o.amount) FROM orders o JOIN users u ON u.id = o.user_id);",
-      "id": "iv_shop_08"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "电商团队复盘订单：查询每个城市的订单金额最大值和最小值。",
-      "reference_sql": "SELECT u.city AS cat, MAX(o.amount) AS max_metric, MIN(o.amount) AS min_metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city;",
-      "id": "iv_shop_09"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "电商团队复盘订单：一共有多少个不同的城市？",
-      "reference_sql": "SELECT COUNT(DISTINCT u.city) AS cnt FROM orders o JOIN users u ON u.id = o.user_id;",
-      "id": "iv_shop_10"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "电商团队复盘订单：按月统计订单数，按月份升序。",
-      "reference_sql": "SELECT substr(o.created_at, 1, 7) AS ym, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_shop_11"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "电商团队复盘订单：把订单按订单金额分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT o.amount AS m, NTILE(10) OVER (ORDER BY o.amount DESC) AS b FROM orders o JOIN users u ON u.id = o.user_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_shop_12"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "电商团队复盘订单：按订单金额分档统计订单数（高 ≥204，中 119-203，低 <119）。",
-      "reference_sql": "SELECT CASE WHEN o.amount >= 204 THEN '高' WHEN o.amount >= 119 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_shop_13"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "电商团队复盘订单：统计各城市的订单金额总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT u.city AS cat, ROUND(100.0 * SUM(o.amount) / (SELECT SUM(o.amount) FROM orders o JOIN users u ON u.id = o.user_id), 2) AS pct FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY pct DESC;",
-      "id": "iv_shop_14"
-    },
-    {
-      "dataset": "shop",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "电商团队复盘订单：查询每个城市内订单金额最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT u.city AS cat, u.name AS name, SUM(o.amount) AS metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city, u.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_shop_15"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：统计成绩总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s;",
-      "id": "iv_school_01"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：统计分数高于 85 的成绩有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id WHERE s.score > 85;",
-      "id": "iv_school_02"
-    },
-    {
-      "dataset": "school",
+      "dataset": "bank",
       "difficulty": 1,
       "topic": "排名",
-      "question": "教务处分析考试成绩：查询分数最高的前 5 条成绩（显示名称与分数）。",
-      "reference_sql": "SELECT st.name AS name, s.score AS metric FROM scores s JOIN students st ON st.id = s.student_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_school_03"
+      "question": "银行反洗钱与经营分析：查询交易金额最高的前 5 条交易（显示名称与交易金额）。",
+      "reference_sql": "SELECT a.customer AS name, t.amount AS metric FROM transactions t JOIN accounts a ON a.id = t.account_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_bank_03"
     },
     {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：统计每个班级的成绩数，按数量降序。",
-      "reference_sql": "SELECT st.class AS cat, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY cnt DESC;",
-      "id": "iv_school_04"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：统计每个班级的分数总和，按总额降序。",
-      "reference_sql": "SELECT st.class AS cat, SUM(s.score) AS total FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY total DESC;",
-      "id": "iv_school_05"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：统计每个班级的平均分数（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT st.class AS cat, ROUND(AVG(s.score), 1) AS avg_metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY avg_metric DESC;",
-      "id": "iv_school_06"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "教务处分析考试成绩：查询成绩数不少于 2 的班级。",
-      "reference_sql": "SELECT st.class AS cat, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class HAVING COUNT(*) >= 2;",
-      "id": "iv_school_07"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "教务处分析考试成绩：统计分数高于整体平均值的成绩数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id WHERE s.score > (SELECT AVG(s.score) FROM scores s JOIN students st ON st.id = s.student_id);",
-      "id": "iv_school_08"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：查询每个班级的分数最大值和最小值。",
-      "reference_sql": "SELECT st.class AS cat, MAX(s.score) AS max_metric, MIN(s.score) AS min_metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class;",
-      "id": "iv_school_09"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "教务处分析考试成绩：一共有多少个不同的班级？",
-      "reference_sql": "SELECT COUNT(DISTINCT st.class) AS cnt FROM scores s JOIN students st ON st.id = s.student_id;",
-      "id": "iv_school_10"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "教务处分析考试成绩：按月统计成绩数，按月份升序。",
-      "reference_sql": "SELECT substr(s.exam_date, 1, 7) AS ym, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_school_11"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "教务处分析考试成绩：把成绩按分数分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT s.score AS m, NTILE(10) OVER (ORDER BY s.score DESC) AS b FROM scores s JOIN students st ON st.id = s.student_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_school_12"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "教务处分析考试成绩：按分数分档统计成绩数（高 ≥92，中 54-91，低 <54）。",
-      "reference_sql": "SELECT CASE WHEN s.score >= 92 THEN '高' WHEN s.score >= 54 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_school_13"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "教务处分析考试成绩：统计各班级的分数总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT st.class AS cat, ROUND(100.0 * SUM(s.score) / (SELECT SUM(s.score) FROM scores s JOIN students st ON st.id = s.student_id), 2) AS pct FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY pct DESC;",
-      "id": "iv_school_14"
-    },
-    {
-      "dataset": "school",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "教务处分析考试成绩：查询每个班级内分数最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT st.class AS cat, st.name AS name, SUM(s.score) AS metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class, st.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_school_15"
-    },
-    {
-      "dataset": "hr",
+      "dataset": "flights",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "HR 盘点人力成本：统计员工总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e;",
-      "id": "iv_hr_01"
+      "question": "航司分析售票：统计机票总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM tickets k;",
+      "id": "iv_flights_01"
     },
     {
-      "dataset": "hr",
+      "dataset": "flights",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "HR 盘点人力成本：统计薪资高于 28508 的员工有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id WHERE e.salary > 28508;",
-      "id": "iv_hr_02"
+      "question": "航司分析售票：统计票价高于 1010 的机票有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM tickets k JOIN flights f ON f.id = k.flight_id WHERE k.price > 1010;",
+      "id": "iv_flights_02"
     },
     {
-      "dataset": "hr",
+      "dataset": "flights",
       "difficulty": 1,
       "topic": "排名",
-      "question": "HR 盘点人力成本：查询薪资最高的前 5 条员工（显示名称与薪资）。",
-      "reference_sql": "SELECT e.name AS name, e.salary AS metric FROM employees e JOIN departments d ON d.id = e.dept_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_hr_03"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "HR 盘点人力成本：统计每个城市的员工数，按数量降序。",
-      "reference_sql": "SELECT d.city AS cat, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY cnt DESC;",
-      "id": "iv_hr_04"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "HR 盘点人力成本：统计每个城市的薪资总和，按总额降序。",
-      "reference_sql": "SELECT d.city AS cat, SUM(e.salary) AS total FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY total DESC;",
-      "id": "iv_hr_05"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "HR 盘点人力成本：统计每个城市的平均薪资（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT d.city AS cat, ROUND(AVG(e.salary), 1) AS avg_metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY avg_metric DESC;",
-      "id": "iv_hr_06"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "HR 盘点人力成本：查询员工数不少于 2 的城市。",
-      "reference_sql": "SELECT d.city AS cat, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city HAVING COUNT(*) >= 2;",
-      "id": "iv_hr_07"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "HR 盘点人力成本：统计薪资高于整体平均值的员工数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id WHERE e.salary > (SELECT AVG(e.salary) FROM employees e JOIN departments d ON d.id = e.dept_id);",
-      "id": "iv_hr_08"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "HR 盘点人力成本：查询每个城市的薪资最大值和最小值。",
-      "reference_sql": "SELECT d.city AS cat, MAX(e.salary) AS max_metric, MIN(e.salary) AS min_metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city;",
-      "id": "iv_hr_09"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "HR 盘点人力成本：一共有多少个不同的城市？",
-      "reference_sql": "SELECT COUNT(DISTINCT d.city) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id;",
-      "id": "iv_hr_10"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "HR 盘点人力成本：按月统计员工数，按月份升序。",
-      "reference_sql": "SELECT substr(e.hire_date, 1, 7) AS ym, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_hr_11"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "HR 盘点人力成本：把员工按薪资分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT e.salary AS m, NTILE(10) OVER (ORDER BY e.salary DESC) AS b FROM employees e JOIN departments d ON d.id = e.dept_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_hr_12"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "HR 盘点人力成本：按薪资分档统计员工数（高 ≥31100，中 18142-31099，低 <18142）。",
-      "reference_sql": "SELECT CASE WHEN e.salary >= 31100 THEN '高' WHEN e.salary >= 18142 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_hr_13"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "HR 盘点人力成本：统计各城市的薪资总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT d.city AS cat, ROUND(100.0 * SUM(e.salary) / (SELECT SUM(e.salary) FROM employees e JOIN departments d ON d.id = e.dept_id), 2) AS pct FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY pct DESC;",
-      "id": "iv_hr_14"
-    },
-    {
-      "dataset": "hr",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "HR 盘点人力成本：查询每个城市内薪资最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT d.city AS cat, e.name AS name, SUM(e.salary) AS metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city, e.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_hr_15"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：统计评论总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r;",
-      "id": "iv_movie_01"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：统计评分高于 9 的评论有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id WHERE r.score > 9;",
-      "id": "iv_movie_02"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 1,
-      "topic": "排名",
-      "question": "影视平台分析口碑：查询评分最高的前 5 条评论（显示名称与评分）。",
-      "reference_sql": "SELECT m.title AS name, r.score AS metric FROM reviews r JOIN movies m ON m.id = r.movie_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_movie_03"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：统计每个类型的评论数，按数量降序。",
-      "reference_sql": "SELECT m.genre AS cat, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY cnt DESC;",
-      "id": "iv_movie_04"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：统计每个类型的评分总和，按总额降序。",
-      "reference_sql": "SELECT m.genre AS cat, SUM(r.score) AS total FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY total DESC;",
-      "id": "iv_movie_05"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：统计每个类型的平均评分（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT m.genre AS cat, ROUND(AVG(r.score), 1) AS avg_metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY avg_metric DESC;",
-      "id": "iv_movie_06"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "影视平台分析口碑：查询评论数不少于 2 的类型。",
-      "reference_sql": "SELECT m.genre AS cat, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre HAVING COUNT(*) >= 2;",
-      "id": "iv_movie_07"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "影视平台分析口碑：统计评分高于整体平均值的评论数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id WHERE r.score > (SELECT AVG(r.score) FROM reviews r JOIN movies m ON m.id = r.movie_id);",
-      "id": "iv_movie_08"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：查询每个类型的评分最大值和最小值。",
-      "reference_sql": "SELECT m.genre AS cat, MAX(r.score) AS max_metric, MIN(r.score) AS min_metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre;",
-      "id": "iv_movie_09"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "影视平台分析口碑：一共有多少个不同的类型？",
-      "reference_sql": "SELECT COUNT(DISTINCT m.genre) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id;",
-      "id": "iv_movie_10"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "影视平台分析口碑：按月统计评论数，按月份升序。",
-      "reference_sql": "SELECT substr(r.created_at, 1, 7) AS ym, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_movie_11"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "影视平台分析口碑：把评论按评分分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT r.score AS m, NTILE(10) OVER (ORDER BY r.score DESC) AS b FROM reviews r JOIN movies m ON m.id = r.movie_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_movie_12"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "影视平台分析口碑：按评分分档统计评论数（高 ≥10，中 6-9，低 <6）。",
-      "reference_sql": "SELECT CASE WHEN r.score >= 10 THEN '高' WHEN r.score >= 6 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_movie_13"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "影视平台分析口碑：统计各类型的评分总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT m.genre AS cat, ROUND(100.0 * SUM(r.score) / (SELECT SUM(r.score) FROM reviews r JOIN movies m ON m.id = r.movie_id), 2) AS pct FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY pct DESC;",
-      "id": "iv_movie_14"
-    },
-    {
-      "dataset": "movie",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "影视平台分析口碑：查询每个类型内评分最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT m.genre AS cat, m.title AS name, SUM(r.score) AS metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre, m.title), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_movie_15"
+      "question": "航司分析售票：查询票价最高的前 5 条机票（显示名称与票价）。",
+      "reference_sql": "SELECT f.route AS name, k.price AS metric FROM tickets k JOIN flights f ON f.id = k.flight_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_flights_03"
     },
     {
       "dataset": "hospital",
@@ -506,220 +74,28 @@
       "id": "iv_hospital_03"
     },
     {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "医院统计门诊量：统计每个职称的就诊数，按数量降序。",
-      "reference_sql": "SELECT d.title AS cat, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY cnt DESC;",
-      "id": "iv_hospital_04"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "医院统计门诊量：统计每个职称的挂号费总和，按总额降序。",
-      "reference_sql": "SELECT d.title AS cat, SUM(v.fee) AS total FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY total DESC;",
-      "id": "iv_hospital_05"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "医院统计门诊量：统计每个职称的平均挂号费（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT d.title AS cat, ROUND(AVG(v.fee), 1) AS avg_metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY avg_metric DESC;",
-      "id": "iv_hospital_06"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "医院统计门诊量：查询就诊数不少于 2 的职称。",
-      "reference_sql": "SELECT d.title AS cat, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title HAVING COUNT(*) >= 2;",
-      "id": "iv_hospital_07"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "医院统计门诊量：统计挂号费高于整体平均值的就诊数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id WHERE v.fee > (SELECT AVG(v.fee) FROM visits v JOIN doctors d ON d.id = v.doctor_id);",
-      "id": "iv_hospital_08"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "医院统计门诊量：查询每个职称的挂号费最大值和最小值。",
-      "reference_sql": "SELECT d.title AS cat, MAX(v.fee) AS max_metric, MIN(v.fee) AS min_metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title;",
-      "id": "iv_hospital_09"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "医院统计门诊量：一共有多少个不同的职称？",
-      "reference_sql": "SELECT COUNT(DISTINCT d.title) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id;",
-      "id": "iv_hospital_10"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "医院统计门诊量：按月统计就诊数，按月份升序。",
-      "reference_sql": "SELECT substr(v.visit_date, 1, 7) AS ym, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_hospital_11"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "医院统计门诊量：把就诊按挂号费分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT v.fee AS m, NTILE(10) OVER (ORDER BY v.fee DESC) AS b FROM visits v JOIN doctors d ON d.id = v.doctor_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_hospital_12"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "医院统计门诊量：按挂号费分档统计就诊数（高 ≥86，中 50-85，低 <50）。",
-      "reference_sql": "SELECT CASE WHEN v.fee >= 86 THEN '高' WHEN v.fee >= 50 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_hospital_13"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "医院统计门诊量：统计各职称的挂号费总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT d.title AS cat, ROUND(100.0 * SUM(v.fee) / (SELECT SUM(v.fee) FROM visits v JOIN doctors d ON d.id = v.doctor_id), 2) AS pct FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY pct DESC;",
-      "id": "iv_hospital_14"
-    },
-    {
-      "dataset": "hospital",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "医院统计门诊量：查询每个职称内挂号费最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT d.title AS cat, d.name AS name, SUM(v.fee) AS metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title, d.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_hospital_15"
-    },
-    {
-      "dataset": "logistics",
+      "dataset": "hr",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "物流公司分析仓配：统计运单总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s;",
-      "id": "iv_logistics_01"
+      "question": "HR 盘点人力成本：统计员工总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e;",
+      "id": "iv_hr_01"
     },
     {
-      "dataset": "logistics",
+      "dataset": "hr",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "物流公司分析仓配：统计运费高于 81 的运单有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.fee > 81;",
-      "id": "iv_logistics_02"
+      "question": "HR 盘点人力成本：统计薪资高于 28508 的员工有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id WHERE e.salary > 28508;",
+      "id": "iv_hr_02"
     },
     {
-      "dataset": "logistics",
+      "dataset": "hr",
       "difficulty": 1,
       "topic": "排名",
-      "question": "物流公司分析仓配：查询运费最高的前 5 条运单（显示名称与运费）。",
-      "reference_sql": "SELECT s.order_no AS name, s.fee AS metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_logistics_03"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "物流公司分析仓配：统计每个城市的运单数，按数量降序。",
-      "reference_sql": "SELECT w.city AS cat, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY cnt DESC;",
-      "id": "iv_logistics_04"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "物流公司分析仓配：统计每个城市的运费总和，按总额降序。",
-      "reference_sql": "SELECT w.city AS cat, SUM(s.fee) AS total FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY total DESC;",
-      "id": "iv_logistics_05"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "物流公司分析仓配：统计每个城市的平均运费（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT w.city AS cat, ROUND(AVG(s.fee), 1) AS avg_metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY avg_metric DESC;",
-      "id": "iv_logistics_06"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "物流公司分析仓配：查询运单数不少于 2 的城市。",
-      "reference_sql": "SELECT w.city AS cat, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city HAVING COUNT(*) >= 2;",
-      "id": "iv_logistics_07"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "物流公司分析仓配：统计运费高于整体平均值的运单数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.fee > (SELECT AVG(s.fee) FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id);",
-      "id": "iv_logistics_08"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "物流公司分析仓配：查询每个城市的运费最大值和最小值。",
-      "reference_sql": "SELECT w.city AS cat, MAX(s.fee) AS max_metric, MIN(s.fee) AS min_metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city;",
-      "id": "iv_logistics_09"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "物流公司分析仓配：一共有多少个不同的城市？",
-      "reference_sql": "SELECT COUNT(DISTINCT w.city) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id;",
-      "id": "iv_logistics_10"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "物流公司分析仓配：按月统计运单数，按月份升序。",
-      "reference_sql": "SELECT substr(s.shipped_at, 1, 7) AS ym, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_logistics_11"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "物流公司分析仓配：把运单按运费分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT s.fee AS m, NTILE(10) OVER (ORDER BY s.fee DESC) AS b FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_logistics_12"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "物流公司分析仓配：按运费分档统计运单数（高 ≥88，中 51-87，低 <51）。",
-      "reference_sql": "SELECT CASE WHEN s.fee >= 88 THEN '高' WHEN s.fee >= 51 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_logistics_13"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "物流公司分析仓配：统计各城市的运费总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT w.city AS cat, ROUND(100.0 * SUM(s.fee) / (SELECT SUM(s.fee) FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id), 2) AS pct FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY pct DESC;",
-      "id": "iv_logistics_14"
-    },
-    {
-      "dataset": "logistics",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "物流公司分析仓配：查询每个城市内运费最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT w.city AS cat, s.order_no AS name, SUM(s.fee) AS metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city, s.order_no), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_logistics_15"
+      "question": "HR 盘点人力成本：查询薪资最高的前 5 条员工（显示名称与薪资）。",
+      "reference_sql": "SELECT e.name AS name, e.salary AS metric FROM employees e JOIN departments d ON d.id = e.dept_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_hr_03"
     },
     {
       "dataset": "library",
@@ -746,124 +122,124 @@
       "id": "iv_library_03"
     },
     {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "图书馆分析借阅：统计每个分类的借阅数，按数量降序。",
-      "reference_sql": "SELECT b.category AS cat, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY cnt DESC;",
-      "id": "iv_library_04"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "图书馆分析借阅：统计每个分类的书价总和，按总额降序。",
-      "reference_sql": "SELECT b.category AS cat, SUM(b.price) AS total FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY total DESC;",
-      "id": "iv_library_05"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "图书馆分析借阅：统计每个分类的平均书价（保留 1 位小数），按平均降序。",
-      "reference_sql": "SELECT b.category AS cat, ROUND(AVG(b.price), 1) AS avg_metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY avg_metric DESC;",
-      "id": "iv_library_06"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "GROUP BY / HAVING",
-      "question": "图书馆分析借阅：查询借阅数不少于 2 的分类。",
-      "reference_sql": "SELECT b.category AS cat, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category HAVING COUNT(*) >= 2;",
-      "id": "iv_library_07"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "子查询",
-      "question": "图书馆分析借阅：统计书价高于整体平均值的借阅数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id WHERE b.price > (SELECT AVG(b.price) FROM loans l JOIN books b ON b.id = l.book_id);",
-      "id": "iv_library_08"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "图书馆分析借阅：查询每个分类的书价最大值和最小值。",
-      "reference_sql": "SELECT b.category AS cat, MAX(b.price) AS max_metric, MIN(b.price) AS min_metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category;",
-      "id": "iv_library_09"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "聚合",
-      "question": "图书馆分析借阅：一共有多少个不同的分类？",
-      "reference_sql": "SELECT COUNT(DISTINCT b.category) AS cnt FROM loans l JOIN books b ON b.id = l.book_id;",
-      "id": "iv_library_10"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 2,
-      "topic": "日期函数",
-      "question": "图书馆分析借阅：按月统计借阅数，按月份升序。",
-      "reference_sql": "SELECT substr(l.borrow_date, 1, 7) AS ym, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY ym ORDER BY ym;",
-      "id": "iv_library_11"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "图书馆分析借阅：把借阅按书价分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT b.price AS m, NTILE(10) OVER (ORDER BY b.price DESC) AS b FROM loans l JOIN books b ON b.id = l.book_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_library_12"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "图书馆分析借阅：按书价分档统计借阅数（高 ≥91，中 53-90，低 <53）。",
-      "reference_sql": "SELECT CASE WHEN b.price >= 91 THEN '高' WHEN b.price >= 53 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_library_13"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "图书馆分析借阅：统计各分类的书价总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT b.category AS cat, ROUND(100.0 * SUM(b.price) / (SELECT SUM(b.price) FROM loans l JOIN books b ON b.id = l.book_id), 2) AS pct FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY pct DESC;",
-      "id": "iv_library_14"
-    },
-    {
-      "dataset": "library",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "图书馆分析借阅：查询每个分类内书价最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT b.category AS cat, b.title AS name, SUM(b.price) AS metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category, b.title), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_library_15"
-    },
-    {
-      "dataset": "bank",
+      "dataset": "logistics",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "银行反洗钱与经营分析：统计交易总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM transactions t;",
-      "id": "iv_bank_01"
+      "question": "物流公司分析仓配：统计运单总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s;",
+      "id": "iv_logistics_01"
     },
     {
-      "dataset": "bank",
+      "dataset": "logistics",
       "difficulty": 1,
       "topic": "聚合",
-      "question": "银行反洗钱与经营分析：统计交易金额高于 1088 的交易有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE t.amount > 1088;",
-      "id": "iv_bank_02"
+      "question": "物流公司分析仓配：统计运费高于 81 的运单有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.fee > 81;",
+      "id": "iv_logistics_02"
     },
     {
-      "dataset": "bank",
+      "dataset": "logistics",
       "difficulty": 1,
       "topic": "排名",
-      "question": "银行反洗钱与经营分析：查询交易金额最高的前 5 条交易（显示名称与交易金额）。",
-      "reference_sql": "SELECT a.customer AS name, t.amount AS metric FROM transactions t JOIN accounts a ON a.id = t.account_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_bank_03"
+      "question": "物流公司分析仓配：查询运费最高的前 5 条运单（显示名称与运费）。",
+      "reference_sql": "SELECT s.order_no AS name, s.fee AS metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_logistics_03"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：统计评论总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r;",
+      "id": "iv_movie_01"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：统计评分高于 9 的评论有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id WHERE r.score > 9;",
+      "id": "iv_movie_02"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 1,
+      "topic": "排名",
+      "question": "影视平台分析口碑：查询评分最高的前 5 条评论（显示名称与评分）。",
+      "reference_sql": "SELECT m.title AS name, r.score AS metric FROM reviews r JOIN movies m ON m.id = r.movie_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_movie_03"
+    },
+    {
+      "dataset": "restaurant",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "餐厅分析点单：统计菜品明细总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM order_items oi;",
+      "id": "iv_restaurant_01"
+    },
+    {
+      "dataset": "restaurant",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "餐厅分析点单：统计销售额高于 32 的菜品明细有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE (oi.price * oi.qty) > 32;",
+      "id": "iv_restaurant_02"
+    },
+    {
+      "dataset": "restaurant",
+      "difficulty": 1,
+      "topic": "排名",
+      "question": "餐厅分析点单：查询销售额最高的前 5 条菜品明细（显示名称与销售额）。",
+      "reference_sql": "SELECT o.waiter AS name, (oi.price * oi.qty) AS metric FROM order_items oi JOIN orders o ON o.id = oi.order_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_restaurant_03"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：统计成绩总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s;",
+      "id": "iv_school_01"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：统计分数高于 85 的成绩有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id WHERE s.score > 85;",
+      "id": "iv_school_02"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 1,
+      "topic": "排名",
+      "question": "教务处分析考试成绩：查询分数最高的前 5 条成绩（显示名称与分数）。",
+      "reference_sql": "SELECT st.name AS name, s.score AS metric FROM scores s JOIN students st ON st.id = s.student_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_school_03"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：统计订单总数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o;",
+      "id": "iv_shop_01"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 1,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：统计订单金额高于 187 的订单有多少条。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 187;",
+      "id": "iv_shop_02"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 1,
+      "topic": "排名",
+      "question": "电商团队复盘订单：查询订单金额最高的前 5 条订单（显示名称与订单金额）。",
+      "reference_sql": "SELECT u.name AS name, o.amount AS metric FROM orders o JOIN users u ON u.id = o.user_id ORDER BY metric DESC, name ASC LIMIT 5;",
+      "id": "iv_shop_03"
     },
     {
       "dataset": "bank",
@@ -930,62 +306,6 @@
       "id": "iv_bank_11"
     },
     {
-      "dataset": "bank",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "银行反洗钱与经营分析：把交易按交易金额分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT t.amount AS m, NTILE(10) OVER (ORDER BY t.amount DESC) AS b FROM transactions t JOIN accounts a ON a.id = t.account_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_bank_12"
-    },
-    {
-      "dataset": "bank",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "银行反洗钱与经营分析：按交易金额分档统计交易数（高 ≥1187，中 692-1186，低 <692）。",
-      "reference_sql": "SELECT CASE WHEN t.amount >= 1187 THEN '高' WHEN t.amount >= 692 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_bank_13"
-    },
-    {
-      "dataset": "bank",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "银行反洗钱与经营分析：统计各城市的交易金额总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT a.city AS cat, ROUND(100.0 * SUM(t.amount) / (SELECT SUM(t.amount) FROM transactions t JOIN accounts a ON a.id = t.account_id), 2) AS pct FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY a.city ORDER BY pct DESC;",
-      "id": "iv_bank_14"
-    },
-    {
-      "dataset": "bank",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "银行反洗钱与经营分析：查询每个城市内交易金额最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT a.city AS cat, a.customer AS name, SUM(t.amount) AS metric FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY a.city, a.customer), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_bank_15"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "航司分析售票：统计机票总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM tickets k;",
-      "id": "iv_flights_01"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 1,
-      "topic": "聚合",
-      "question": "航司分析售票：统计票价高于 1010 的机票有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM tickets k JOIN flights f ON f.id = k.flight_id WHERE k.price > 1010;",
-      "id": "iv_flights_02"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 1,
-      "topic": "排名",
-      "question": "航司分析售票：查询票价最高的前 5 条机票（显示名称与票价）。",
-      "reference_sql": "SELECT f.route AS name, k.price AS metric FROM tickets k JOIN flights f ON f.id = k.flight_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_flights_03"
-    },
-    {
       "dataset": "flights",
       "difficulty": 2,
       "topic": "聚合",
@@ -1050,60 +370,324 @@
       "id": "iv_flights_11"
     },
     {
-      "dataset": "flights",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "航司分析售票：把机票按票价分成 10 档，统计最高一档有多少条。",
-      "reference_sql": "WITH r AS (SELECT k.price AS m, NTILE(10) OVER (ORDER BY k.price DESC) AS b FROM tickets k JOIN flights f ON f.id = k.flight_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
-      "id": "iv_flights_12"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 3,
-      "topic": "函数与 CASE",
-      "question": "航司分析售票：按票价分档统计机票数（高 ≥1102，中 643-1101，低 <643）。",
-      "reference_sql": "SELECT CASE WHEN k.price >= 1102 THEN '高' WHEN k.price >= 643 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY band ORDER BY cnt DESC;",
-      "id": "iv_flights_13"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 3,
-      "topic": "综合案例",
-      "question": "航司分析售票：统计各航空公司的票价总和占全部的百分比（保留 2 位小数），按占比降序。",
-      "reference_sql": "SELECT f.airline AS cat, ROUND(100.0 * SUM(k.price) / (SELECT SUM(k.price) FROM tickets k JOIN flights f ON f.id = k.flight_id), 2) AS pct FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY f.airline ORDER BY pct DESC;",
-      "id": "iv_flights_14"
-    },
-    {
-      "dataset": "flights",
-      "difficulty": 3,
-      "topic": "窗口函数",
-      "question": "航司分析售票：查询每个航空公司内票价最高的那个名称和金额。",
-      "reference_sql": "WITH t AS (SELECT f.airline AS cat, f.route AS name, SUM(k.price) AS metric FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY f.airline, f.route), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
-      "id": "iv_flights_15"
-    },
-    {
-      "dataset": "restaurant",
-      "difficulty": 1,
+      "dataset": "hospital",
+      "difficulty": 2,
       "topic": "聚合",
-      "question": "餐厅分析点单：统计菜品明细总数。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM order_items oi;",
-      "id": "iv_restaurant_01"
+      "question": "医院统计门诊量：统计每个职称的就诊数，按数量降序。",
+      "reference_sql": "SELECT d.title AS cat, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY cnt DESC;",
+      "id": "iv_hospital_04"
     },
     {
-      "dataset": "restaurant",
-      "difficulty": 1,
+      "dataset": "hospital",
+      "difficulty": 2,
       "topic": "聚合",
-      "question": "餐厅分析点单：统计销售额高于 32 的菜品明细有多少条。",
-      "reference_sql": "SELECT COUNT(*) AS cnt FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE (oi.price * oi.qty) > 32;",
-      "id": "iv_restaurant_02"
+      "question": "医院统计门诊量：统计每个职称的挂号费总和，按总额降序。",
+      "reference_sql": "SELECT d.title AS cat, SUM(v.fee) AS total FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY total DESC;",
+      "id": "iv_hospital_05"
     },
     {
-      "dataset": "restaurant",
-      "difficulty": 1,
-      "topic": "排名",
-      "question": "餐厅分析点单：查询销售额最高的前 5 条菜品明细（显示名称与销售额）。",
-      "reference_sql": "SELECT o.waiter AS name, (oi.price * oi.qty) AS metric FROM order_items oi JOIN orders o ON o.id = oi.order_id ORDER BY metric DESC, name ASC LIMIT 5;",
-      "id": "iv_restaurant_03"
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "医院统计门诊量：统计每个职称的平均挂号费（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT d.title AS cat, ROUND(AVG(v.fee), 1) AS avg_metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY avg_metric DESC;",
+      "id": "iv_hospital_06"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "医院统计门诊量：查询就诊数不少于 2 的职称。",
+      "reference_sql": "SELECT d.title AS cat, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title HAVING COUNT(*) >= 2;",
+      "id": "iv_hospital_07"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "医院统计门诊量：统计挂号费高于整体平均值的就诊数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id WHERE v.fee > (SELECT AVG(v.fee) FROM visits v JOIN doctors d ON d.id = v.doctor_id);",
+      "id": "iv_hospital_08"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "医院统计门诊量：查询每个职称的挂号费最大值和最小值。",
+      "reference_sql": "SELECT d.title AS cat, MAX(v.fee) AS max_metric, MIN(v.fee) AS min_metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title;",
+      "id": "iv_hospital_09"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "医院统计门诊量：一共有多少个不同的职称？",
+      "reference_sql": "SELECT COUNT(DISTINCT d.title) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id;",
+      "id": "iv_hospital_10"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "医院统计门诊量：按月统计就诊数，按月份升序。",
+      "reference_sql": "SELECT substr(v.visit_date, 1, 7) AS ym, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_hospital_11"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "HR 盘点人力成本：统计每个城市的员工数，按数量降序。",
+      "reference_sql": "SELECT d.city AS cat, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY cnt DESC;",
+      "id": "iv_hr_04"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "HR 盘点人力成本：统计每个城市的薪资总和，按总额降序。",
+      "reference_sql": "SELECT d.city AS cat, SUM(e.salary) AS total FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY total DESC;",
+      "id": "iv_hr_05"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "HR 盘点人力成本：统计每个城市的平均薪资（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT d.city AS cat, ROUND(AVG(e.salary), 1) AS avg_metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY avg_metric DESC;",
+      "id": "iv_hr_06"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "HR 盘点人力成本：查询员工数不少于 2 的城市。",
+      "reference_sql": "SELECT d.city AS cat, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city HAVING COUNT(*) >= 2;",
+      "id": "iv_hr_07"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "HR 盘点人力成本：统计薪资高于整体平均值的员工数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id WHERE e.salary > (SELECT AVG(e.salary) FROM employees e JOIN departments d ON d.id = e.dept_id);",
+      "id": "iv_hr_08"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "HR 盘点人力成本：查询每个城市的薪资最大值和最小值。",
+      "reference_sql": "SELECT d.city AS cat, MAX(e.salary) AS max_metric, MIN(e.salary) AS min_metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city;",
+      "id": "iv_hr_09"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "HR 盘点人力成本：一共有多少个不同的城市？",
+      "reference_sql": "SELECT COUNT(DISTINCT d.city) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id;",
+      "id": "iv_hr_10"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "HR 盘点人力成本：按月统计员工数，按月份升序。",
+      "reference_sql": "SELECT substr(e.hire_date, 1, 7) AS ym, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_hr_11"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "图书馆分析借阅：统计每个分类的借阅数，按数量降序。",
+      "reference_sql": "SELECT b.category AS cat, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY cnt DESC;",
+      "id": "iv_library_04"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "图书馆分析借阅：统计每个分类的书价总和，按总额降序。",
+      "reference_sql": "SELECT b.category AS cat, SUM(b.price) AS total FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY total DESC;",
+      "id": "iv_library_05"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "图书馆分析借阅：统计每个分类的平均书价（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT b.category AS cat, ROUND(AVG(b.price), 1) AS avg_metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY avg_metric DESC;",
+      "id": "iv_library_06"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "图书馆分析借阅：查询借阅数不少于 2 的分类。",
+      "reference_sql": "SELECT b.category AS cat, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category HAVING COUNT(*) >= 2;",
+      "id": "iv_library_07"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "图书馆分析借阅：统计书价高于整体平均值的借阅数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id WHERE b.price > (SELECT AVG(b.price) FROM loans l JOIN books b ON b.id = l.book_id);",
+      "id": "iv_library_08"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "图书馆分析借阅：查询每个分类的书价最大值和最小值。",
+      "reference_sql": "SELECT b.category AS cat, MAX(b.price) AS max_metric, MIN(b.price) AS min_metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category;",
+      "id": "iv_library_09"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "图书馆分析借阅：一共有多少个不同的分类？",
+      "reference_sql": "SELECT COUNT(DISTINCT b.category) AS cnt FROM loans l JOIN books b ON b.id = l.book_id;",
+      "id": "iv_library_10"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "图书馆分析借阅：按月统计借阅数，按月份升序。",
+      "reference_sql": "SELECT substr(l.borrow_date, 1, 7) AS ym, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_library_11"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "物流公司分析仓配：统计每个城市的运单数，按数量降序。",
+      "reference_sql": "SELECT w.city AS cat, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY cnt DESC;",
+      "id": "iv_logistics_04"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "物流公司分析仓配：统计每个城市的运费总和，按总额降序。",
+      "reference_sql": "SELECT w.city AS cat, SUM(s.fee) AS total FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY total DESC;",
+      "id": "iv_logistics_05"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "物流公司分析仓配：统计每个城市的平均运费（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT w.city AS cat, ROUND(AVG(s.fee), 1) AS avg_metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY avg_metric DESC;",
+      "id": "iv_logistics_06"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "物流公司分析仓配：查询运单数不少于 2 的城市。",
+      "reference_sql": "SELECT w.city AS cat, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city HAVING COUNT(*) >= 2;",
+      "id": "iv_logistics_07"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "物流公司分析仓配：统计运费高于整体平均值的运单数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id WHERE s.fee > (SELECT AVG(s.fee) FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id);",
+      "id": "iv_logistics_08"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "物流公司分析仓配：查询每个城市的运费最大值和最小值。",
+      "reference_sql": "SELECT w.city AS cat, MAX(s.fee) AS max_metric, MIN(s.fee) AS min_metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city;",
+      "id": "iv_logistics_09"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "物流公司分析仓配：一共有多少个不同的城市？",
+      "reference_sql": "SELECT COUNT(DISTINCT w.city) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id;",
+      "id": "iv_logistics_10"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "物流公司分析仓配：按月统计运单数，按月份升序。",
+      "reference_sql": "SELECT substr(s.shipped_at, 1, 7) AS ym, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_logistics_11"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：统计每个类型的评论数，按数量降序。",
+      "reference_sql": "SELECT m.genre AS cat, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY cnt DESC;",
+      "id": "iv_movie_04"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：统计每个类型的评分总和，按总额降序。",
+      "reference_sql": "SELECT m.genre AS cat, SUM(r.score) AS total FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY total DESC;",
+      "id": "iv_movie_05"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：统计每个类型的平均评分（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT m.genre AS cat, ROUND(AVG(r.score), 1) AS avg_metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY avg_metric DESC;",
+      "id": "iv_movie_06"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "影视平台分析口碑：查询评论数不少于 2 的类型。",
+      "reference_sql": "SELECT m.genre AS cat, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre HAVING COUNT(*) >= 2;",
+      "id": "iv_movie_07"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "影视平台分析口碑：统计评分高于整体平均值的评论数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id WHERE r.score > (SELECT AVG(r.score) FROM reviews r JOIN movies m ON m.id = r.movie_id);",
+      "id": "iv_movie_08"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：查询每个类型的评分最大值和最小值。",
+      "reference_sql": "SELECT m.genre AS cat, MAX(r.score) AS max_metric, MIN(r.score) AS min_metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre;",
+      "id": "iv_movie_09"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "影视平台分析口碑：一共有多少个不同的类型？",
+      "reference_sql": "SELECT COUNT(DISTINCT m.genre) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id;",
+      "id": "iv_movie_10"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "影视平台分析口碑：按月统计评论数，按月份升序。",
+      "reference_sql": "SELECT substr(r.created_at, 1, 7) AS ym, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_movie_11"
     },
     {
       "dataset": "restaurant",
@@ -1170,6 +754,374 @@
       "id": "iv_restaurant_11"
     },
     {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：统计每个班级的成绩数，按数量降序。",
+      "reference_sql": "SELECT st.class AS cat, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY cnt DESC;",
+      "id": "iv_school_04"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：统计每个班级的分数总和，按总额降序。",
+      "reference_sql": "SELECT st.class AS cat, SUM(s.score) AS total FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY total DESC;",
+      "id": "iv_school_05"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：统计每个班级的平均分数（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT st.class AS cat, ROUND(AVG(s.score), 1) AS avg_metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY avg_metric DESC;",
+      "id": "iv_school_06"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "教务处分析考试成绩：查询成绩数不少于 2 的班级。",
+      "reference_sql": "SELECT st.class AS cat, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class HAVING COUNT(*) >= 2;",
+      "id": "iv_school_07"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "教务处分析考试成绩：统计分数高于整体平均值的成绩数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id WHERE s.score > (SELECT AVG(s.score) FROM scores s JOIN students st ON st.id = s.student_id);",
+      "id": "iv_school_08"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：查询每个班级的分数最大值和最小值。",
+      "reference_sql": "SELECT st.class AS cat, MAX(s.score) AS max_metric, MIN(s.score) AS min_metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class;",
+      "id": "iv_school_09"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "教务处分析考试成绩：一共有多少个不同的班级？",
+      "reference_sql": "SELECT COUNT(DISTINCT st.class) AS cnt FROM scores s JOIN students st ON st.id = s.student_id;",
+      "id": "iv_school_10"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "教务处分析考试成绩：按月统计成绩数，按月份升序。",
+      "reference_sql": "SELECT substr(s.exam_date, 1, 7) AS ym, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_school_11"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：统计每个城市的订单数，按数量降序。",
+      "reference_sql": "SELECT u.city AS cat, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY cnt DESC;",
+      "id": "iv_shop_04"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：统计每个城市的订单金额总和，按总额降序。",
+      "reference_sql": "SELECT u.city AS cat, SUM(o.amount) AS total FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY total DESC;",
+      "id": "iv_shop_05"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：统计每个城市的平均订单金额（保留 1 位小数），按平均降序。",
+      "reference_sql": "SELECT u.city AS cat, ROUND(AVG(o.amount), 1) AS avg_metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY avg_metric DESC;",
+      "id": "iv_shop_06"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "GROUP BY / HAVING",
+      "question": "电商团队复盘订单：查询订单数不少于 2 的城市。",
+      "reference_sql": "SELECT u.city AS cat, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city HAVING COUNT(*) >= 2;",
+      "id": "iv_shop_07"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "子查询",
+      "question": "电商团队复盘订单：统计订单金额高于整体平均值的订单数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > (SELECT AVG(o.amount) FROM orders o JOIN users u ON u.id = o.user_id);",
+      "id": "iv_shop_08"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：查询每个城市的订单金额最大值和最小值。",
+      "reference_sql": "SELECT u.city AS cat, MAX(o.amount) AS max_metric, MIN(o.amount) AS min_metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city;",
+      "id": "iv_shop_09"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "聚合",
+      "question": "电商团队复盘订单：一共有多少个不同的城市？",
+      "reference_sql": "SELECT COUNT(DISTINCT u.city) AS cnt FROM orders o JOIN users u ON u.id = o.user_id;",
+      "id": "iv_shop_10"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 2,
+      "topic": "日期函数",
+      "question": "电商团队复盘订单：按月统计订单数，按月份升序。",
+      "reference_sql": "SELECT substr(o.created_at, 1, 7) AS ym, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY ym ORDER BY ym;",
+      "id": "iv_shop_11"
+    },
+    {
+      "id": "iv_hard_04",
+      "dataset": "app",
+      "difficulty": 3,
+      "topic": "JOIN",
+      "question": "查询每个用户最近一次登录距 2024-03-20 有多少天（按用户 id 升序）。",
+      "reference_sql": "SELECT u.name, CAST(julianday('2024-03-20') - julianday(MAX(e.event_date)) AS INTEGER) AS days_since FROM app_users u JOIN events e ON e.user_id = u.id AND e.event_type = 'login' GROUP BY u.id, u.name ORDER BY u.id;"
+    },
+    {
+      "dataset": "bank",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "银行反洗钱与经营分析：把交易按交易金额分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT t.amount AS m, NTILE(10) OVER (ORDER BY t.amount DESC) AS b FROM transactions t JOIN accounts a ON a.id = t.account_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_bank_12"
+    },
+    {
+      "dataset": "bank",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "银行反洗钱与经营分析：按交易金额分档统计交易数（高 ≥1187，中 692-1186，低 <692）。",
+      "reference_sql": "SELECT CASE WHEN t.amount >= 1187 THEN '高' WHEN t.amount >= 692 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_bank_13"
+    },
+    {
+      "dataset": "bank",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "银行反洗钱与经营分析：统计各城市的交易金额总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT a.city AS cat, ROUND(100.0 * SUM(t.amount) / (SELECT SUM(t.amount) FROM transactions t JOIN accounts a ON a.id = t.account_id), 2) AS pct FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY a.city ORDER BY pct DESC;",
+      "id": "iv_bank_14"
+    },
+    {
+      "dataset": "bank",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "银行反洗钱与经营分析：查询每个城市内交易金额最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT a.city AS cat, a.customer AS name, SUM(t.amount) AS metric FROM transactions t JOIN accounts a ON a.id = t.account_id GROUP BY a.city, a.customer), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_bank_15"
+    },
+    {
+      "dataset": "flights",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "航司分析售票：把机票按票价分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT k.price AS m, NTILE(10) OVER (ORDER BY k.price DESC) AS b FROM tickets k JOIN flights f ON f.id = k.flight_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_flights_12"
+    },
+    {
+      "dataset": "flights",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "航司分析售票：按票价分档统计机票数（高 ≥1102，中 643-1101，低 <643）。",
+      "reference_sql": "SELECT CASE WHEN k.price >= 1102 THEN '高' WHEN k.price >= 643 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_flights_13"
+    },
+    {
+      "dataset": "flights",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "航司分析售票：统计各航空公司的票价总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT f.airline AS cat, ROUND(100.0 * SUM(k.price) / (SELECT SUM(k.price) FROM tickets k JOIN flights f ON f.id = k.flight_id), 2) AS pct FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY f.airline ORDER BY pct DESC;",
+      "id": "iv_flights_14"
+    },
+    {
+      "dataset": "flights",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "航司分析售票：查询每个航空公司内票价最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT f.airline AS cat, f.route AS name, SUM(k.price) AS metric FROM tickets k JOIN flights f ON f.id = k.flight_id GROUP BY f.airline, f.route), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_flights_15"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "医院统计门诊量：把就诊按挂号费分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT v.fee AS m, NTILE(10) OVER (ORDER BY v.fee DESC) AS b FROM visits v JOIN doctors d ON d.id = v.doctor_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_hospital_12"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "医院统计门诊量：按挂号费分档统计就诊数（高 ≥86，中 50-85，低 <50）。",
+      "reference_sql": "SELECT CASE WHEN v.fee >= 86 THEN '高' WHEN v.fee >= 50 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_hospital_13"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "医院统计门诊量：统计各职称的挂号费总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT d.title AS cat, ROUND(100.0 * SUM(v.fee) / (SELECT SUM(v.fee) FROM visits v JOIN doctors d ON d.id = v.doctor_id), 2) AS pct FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title ORDER BY pct DESC;",
+      "id": "iv_hospital_14"
+    },
+    {
+      "dataset": "hospital",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "医院统计门诊量：查询每个职称内挂号费最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT d.title AS cat, d.name AS name, SUM(v.fee) AS metric FROM visits v JOIN doctors d ON d.id = v.doctor_id GROUP BY d.title, d.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_hospital_15"
+    },
+    {
+      "id": "iv_hard_10",
+      "dataset": "hr",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "计算每个部门薪资总额占公司总薪资的百分比（保留 2 位小数）。",
+      "reference_sql": "SELECT d.name, ROUND(100.0 * SUM(e.salary) / (SELECT SUM(salary) FROM employees), 2) AS pct FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.id, d.name ORDER BY pct DESC;"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "HR 盘点人力成本：把员工按薪资分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT e.salary AS m, NTILE(10) OVER (ORDER BY e.salary DESC) AS b FROM employees e JOIN departments d ON d.id = e.dept_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_hr_12"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "HR 盘点人力成本：按薪资分档统计员工数（高 ≥31100，中 18142-31099，低 <18142）。",
+      "reference_sql": "SELECT CASE WHEN e.salary >= 31100 THEN '高' WHEN e.salary >= 18142 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_hr_13"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "HR 盘点人力成本：统计各城市的薪资总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT d.city AS cat, ROUND(100.0 * SUM(e.salary) / (SELECT SUM(e.salary) FROM employees e JOIN departments d ON d.id = e.dept_id), 2) AS pct FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city ORDER BY pct DESC;",
+      "id": "iv_hr_14"
+    },
+    {
+      "dataset": "hr",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "HR 盘点人力成本：查询每个城市内薪资最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT d.city AS cat, e.name AS name, SUM(e.salary) AS metric FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.city, e.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_hr_15"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "图书馆分析借阅：把借阅按书价分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT b.price AS m, NTILE(10) OVER (ORDER BY b.price DESC) AS b FROM loans l JOIN books b ON b.id = l.book_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_library_12"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "图书馆分析借阅：按书价分档统计借阅数（高 ≥91，中 53-90，低 <53）。",
+      "reference_sql": "SELECT CASE WHEN b.price >= 91 THEN '高' WHEN b.price >= 53 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM loans l JOIN books b ON b.id = l.book_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_library_13"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "图书馆分析借阅：统计各分类的书价总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT b.category AS cat, ROUND(100.0 * SUM(b.price) / (SELECT SUM(b.price) FROM loans l JOIN books b ON b.id = l.book_id), 2) AS pct FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category ORDER BY pct DESC;",
+      "id": "iv_library_14"
+    },
+    {
+      "dataset": "library",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "图书馆分析借阅：查询每个分类内书价最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT b.category AS cat, b.title AS name, SUM(b.price) AS metric FROM loans l JOIN books b ON b.id = l.book_id GROUP BY b.category, b.title), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_library_15"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "物流公司分析仓配：把运单按运费分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT s.fee AS m, NTILE(10) OVER (ORDER BY s.fee DESC) AS b FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_logistics_12"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "物流公司分析仓配：按运费分档统计运单数（高 ≥88，中 51-87，低 <51）。",
+      "reference_sql": "SELECT CASE WHEN s.fee >= 88 THEN '高' WHEN s.fee >= 51 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_logistics_13"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "物流公司分析仓配：统计各城市的运费总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT w.city AS cat, ROUND(100.0 * SUM(s.fee) / (SELECT SUM(s.fee) FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id), 2) AS pct FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city ORDER BY pct DESC;",
+      "id": "iv_logistics_14"
+    },
+    {
+      "dataset": "logistics",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "物流公司分析仓配：查询每个城市内运费最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT w.city AS cat, s.order_no AS name, SUM(s.fee) AS metric FROM shipments s JOIN warehouses w ON w.id = s.warehouse_id GROUP BY w.city, s.order_no), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_logistics_15"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "影视平台分析口碑：把评论按评分分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT r.score AS m, NTILE(10) OVER (ORDER BY r.score DESC) AS b FROM reviews r JOIN movies m ON m.id = r.movie_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_movie_12"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "影视平台分析口碑：按评分分档统计评论数（高 ≥10，中 6-9，低 <6）。",
+      "reference_sql": "SELECT CASE WHEN r.score >= 10 THEN '高' WHEN r.score >= 6 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_movie_13"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "影视平台分析口碑：统计各类型的评分总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT m.genre AS cat, ROUND(100.0 * SUM(r.score) / (SELECT SUM(r.score) FROM reviews r JOIN movies m ON m.id = r.movie_id), 2) AS pct FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre ORDER BY pct DESC;",
+      "id": "iv_movie_14"
+    },
+    {
+      "dataset": "movie",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "影视平台分析口碑：查询每个类型内评分最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT m.genre AS cat, m.title AS name, SUM(r.score) AS metric FROM reviews r JOIN movies m ON m.id = r.movie_id GROUP BY m.genre, m.title), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_movie_15"
+    },
+    {
       "dataset": "restaurant",
       "difficulty": 3,
       "topic": "窗口函数",
@@ -1200,6 +1152,150 @@
       "question": "餐厅分析点单：查询每个菜品分类内销售额最高的那个名称和金额。",
       "reference_sql": "WITH t AS (SELECT oi.category AS cat, o.waiter AS name, SUM((oi.price * oi.qty)) AS metric FROM order_items oi JOIN orders o ON o.id = oi.order_id GROUP BY oi.category, o.waiter), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
       "id": "iv_restaurant_15"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "教务处分析考试成绩：把成绩按分数分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT s.score AS m, NTILE(10) OVER (ORDER BY s.score DESC) AS b FROM scores s JOIN students st ON st.id = s.student_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_school_12"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "教务处分析考试成绩：按分数分档统计成绩数（高 ≥92，中 54-91，低 <54）。",
+      "reference_sql": "SELECT CASE WHEN s.score >= 92 THEN '高' WHEN s.score >= 54 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM scores s JOIN students st ON st.id = s.student_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_school_13"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "教务处分析考试成绩：统计各班级的分数总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT st.class AS cat, ROUND(100.0 * SUM(s.score) / (SELECT SUM(s.score) FROM scores s JOIN students st ON st.id = s.student_id), 2) AS pct FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class ORDER BY pct DESC;",
+      "id": "iv_school_14"
+    },
+    {
+      "dataset": "school",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "教务处分析考试成绩：查询每个班级内分数最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT st.class AS cat, st.name AS name, SUM(s.score) AS metric FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.class, st.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_school_15"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "电商团队复盘订单：把订单按订单金额分成 10 档，统计最高一档有多少条。",
+      "reference_sql": "WITH r AS (SELECT o.amount AS m, NTILE(10) OVER (ORDER BY o.amount DESC) AS b FROM orders o JOIN users u ON u.id = o.user_id) SELECT COUNT(*) AS cnt FROM r WHERE b = 1;",
+      "id": "iv_shop_12"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 3,
+      "topic": "函数与 CASE",
+      "question": "电商团队复盘订单：按订单金额分档统计订单数（高 ≥204，中 119-203，低 <119）。",
+      "reference_sql": "SELECT CASE WHEN o.amount >= 204 THEN '高' WHEN o.amount >= 119 THEN '中' ELSE '低' END AS band, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id GROUP BY band ORDER BY cnt DESC;",
+      "id": "iv_shop_13"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 3,
+      "topic": "综合案例",
+      "question": "电商团队复盘订单：统计各城市的订单金额总和占全部的百分比（保留 2 位小数），按占比降序。",
+      "reference_sql": "SELECT u.city AS cat, ROUND(100.0 * SUM(o.amount) / (SELECT SUM(o.amount) FROM orders o JOIN users u ON u.id = o.user_id), 2) AS pct FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city ORDER BY pct DESC;",
+      "id": "iv_shop_14"
+    },
+    {
+      "dataset": "shop",
+      "difficulty": 3,
+      "topic": "窗口函数",
+      "question": "电商团队复盘订单：查询每个城市内订单金额最高的那个名称和金额。",
+      "reference_sql": "WITH t AS (SELECT u.city AS cat, u.name AS name, SUM(o.amount) AS metric FROM orders o JOIN users u ON u.id = o.user_id GROUP BY u.city, u.name), r AS (SELECT cat, name, metric, ROW_NUMBER() OVER (PARTITION BY cat ORDER BY metric DESC, name ASC) AS rn FROM t) SELECT cat, name, metric FROM r WHERE rn = 1 ORDER BY cat;",
+      "id": "iv_shop_15"
+    },
+    {
+      "id": "iv_hard_01",
+      "dataset": "app",
+      "difficulty": 4,
+      "topic": "综合案例",
+      "question": "某 App 想找出连续登录 3 天及以上的用户，返回用户 id、连续天数、该段起始日期。",
+      "reference_sql": "WITH t AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), g AS (SELECT user_id, event_date, date(event_date, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date) || ' day') AS grp FROM t), s AS (SELECT user_id, grp, COUNT(*) AS days, MIN(event_date) AS start_date FROM g GROUP BY user_id, grp) SELECT user_id, days, start_date FROM s WHERE days >= 3 ORDER BY days DESC, user_id;"
+    },
+    {
+      "id": "iv_hard_02",
+      "dataset": "app",
+      "difficulty": 4,
+      "topic": "综合案例",
+      "question": "计算全站次日留存率：当天登录用户中，第二天仍登录的比例（保留 4 位小数）。",
+      "reference_sql": "WITH d AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), r AS (SELECT d.user_id, d.event_date, CASE WHEN EXISTS (SELECT 1 FROM d d2 WHERE d2.user_id = d.user_id AND d2.event_date = date(d.event_date, '+1 day')) THEN 1 ELSE 0 END AS retained FROM d) SELECT ROUND(1.0 * SUM(retained) / COUNT(*), 4) AS retention FROM r;"
+    },
+    {
+      "id": "iv_hard_03",
+      "dataset": "app",
+      "difficulty": 4,
+      "topic": "综合案例",
+      "question": "计算从浏览到下单的转化率：下单用户数 ÷ 浏览用户数（保留 4 位小数）。",
+      "reference_sql": "SELECT ROUND(1.0 * (SELECT COUNT(DISTINCT user_id) FROM events WHERE event_type = 'order') / (SELECT COUNT(DISTINCT user_id) FROM events WHERE event_type = 'view'), 4) AS cvr;"
+    },
+    {
+      "id": "iv_hard_11",
+      "dataset": "bank",
+      "difficulty": 4,
+      "topic": "窗口函数",
+      "question": "统计每月交易额及环比增长率（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH m AS (SELECT substr(created_at, 1, 7) AS ym, SUM(amount) AS total FROM transactions GROUP BY ym) SELECT ym, total, ROUND(100.0 * (total - LAG(total) OVER (ORDER BY ym)) / LAG(total) OVER (ORDER BY ym), 2) AS mom FROM m ORDER BY ym;"
+    },
+    {
+      "id": "iv_hard_09",
+      "dataset": "hr",
+      "difficulty": 4,
+      "topic": "窗口函数",
+      "question": "计算每个部门的薪资中位数（保留 1 位小数）。",
+      "reference_sql": "WITH t AS (SELECT dept_id, salary, ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary) AS rn, COUNT(*) OVER (PARTITION BY dept_id) AS cnt FROM employees) SELECT d.name, ROUND(AVG(t.salary), 1) AS median FROM t JOIN departments d ON d.id = t.dept_id WHERE t.rn IN ((t.cnt + 1) / 2, (t.cnt + 2) / 2) GROUP BY d.id, d.name ORDER BY median DESC;"
+    },
+    {
+      "id": "iv_hard_12",
+      "dataset": "restaurant",
+      "difficulty": 4,
+      "topic": "函数与 CASE",
+      "question": "把每日销售额做行转列：每天一行，列出「主食」「饮品」「甜点」的销售额。",
+      "reference_sql": "SELECT o.created_at, SUM(CASE WHEN oi.category = '主食' THEN oi.price * oi.qty ELSE 0 END) AS staple, SUM(CASE WHEN oi.category = '饮品' THEN oi.price * oi.qty ELSE 0 END) AS drink, SUM(CASE WHEN oi.category = '甜点' THEN oi.price * oi.qty ELSE 0 END) AS dessert FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.created_at ORDER BY o.created_at;"
+    },
+    {
+      "id": "iv_hard_07",
+      "dataset": "school",
+      "difficulty": 4,
+      "topic": "窗口函数",
+      "question": "查询每个班总分前 2 名的学生（班级、姓名、总分）。",
+      "reference_sql": "WITH t AS (SELECT st.class AS class, st.name AS name, SUM(s.score) AS total FROM scores s JOIN students st ON st.id = s.student_id GROUP BY st.id, st.name, st.class), r AS (SELECT class, name, total, ROW_NUMBER() OVER (PARTITION BY class ORDER BY total DESC, name ASC) AS rn FROM t) SELECT class, name, total FROM r WHERE rn <= 2 ORDER BY class, rn;"
+    },
+    {
+      "id": "iv_hard_08",
+      "dataset": "school",
+      "difficulty": 4,
+      "topic": "函数与 CASE",
+      "question": "把各班成绩做行转列：一行一个班，列出「数据库」「操作系统」「数据结构」三门课平均分（保留 1 位小数）。",
+      "reference_sql": "SELECT st.class, ROUND(AVG(CASE WHEN c.name = '数据库' THEN s.score END), 1) AS db_avg, ROUND(AVG(CASE WHEN c.name = '操作系统' THEN s.score END), 1) AS os_avg, ROUND(AVG(CASE WHEN c.name = '数据结构' THEN s.score END), 1) AS ds_avg FROM scores s JOIN students st ON st.id = s.student_id JOIN courses c ON c.id = s.course_id GROUP BY st.class ORDER BY st.class;"
+    },
+    {
+      "id": "iv_hard_05",
+      "dataset": "shop",
+      "difficulty": 4,
+      "topic": "窗口函数",
+      "question": "统计每月 GMV 及环比增长率（百分比，保留 2 位小数）。",
+      "reference_sql": "WITH m AS (SELECT substr(created_at, 1, 7) AS ym, SUM(amount) AS gmv FROM orders GROUP BY ym) SELECT ym, gmv, ROUND(100.0 * (gmv - LAG(gmv) OVER (ORDER BY ym)) / LAG(gmv) OVER (ORDER BY ym), 2) AS mom FROM m ORDER BY ym;"
+    },
+    {
+      "id": "iv_hard_06",
+      "dataset": "shop",
+      "difficulty": 4,
+      "topic": "窗口函数",
+      "question": "查询每个用户最近一次下单的订单 id 和金额。",
+      "reference_sql": "WITH t AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS rn FROM orders o) SELECT u.name, t.id, t.amount FROM t JOIN users u ON u.id = t.user_id WHERE t.rn = 1 ORDER BY u.id;"
     }
   ]
 }
