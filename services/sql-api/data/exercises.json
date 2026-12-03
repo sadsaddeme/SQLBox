@@ -2801,6 +2801,146 @@
       ],
       "order_matters": true,
       "id": "res_10"
+    },
+    {
+      "dataset": "music",
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询所有歌曲的名称和歌手。",
+      "reference_sql": "SELECT name, singer FROM songs;",
+      "hints": [
+        "表是 songs。",
+        "两列：name、singer。",
+        "SELECT name, singer FROM songs;"
+      ],
+      "order_matters": false,
+      "id": "mus_01"
+    },
+    {
+      "dataset": "music",
+      "topic": "SELECT / WHERE",
+      "difficulty": 1,
+      "question": "查询所有听众的姓名和年龄。",
+      "reference_sql": "SELECT name, age FROM listeners;",
+      "hints": [
+        "表是 listeners。",
+        "两列：name、age。",
+        "SELECT name, age FROM listeners;"
+      ],
+      "order_matters": false,
+      "id": "mus_02"
+    },
+    {
+      "dataset": "music",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "查询播放次数最多的 5 首歌（歌名、次数）。",
+      "reference_sql": "SELECT s.name, COUNT(*) AS cnt FROM plays p JOIN songs s ON s.id = p.song_id GROUP BY s.id, s.name ORDER BY cnt DESC, s.id ASC LIMIT 5;",
+      "hints": [
+        "播放表连歌曲表。",
+        "按歌分组计数。",
+        "GROUP BY s.id, s.name ORDER BY cnt DESC LIMIT 5。"
+      ],
+      "order_matters": true,
+      "id": "mus_03"
+    },
+    {
+      "dataset": "music",
+      "topic": "JOIN",
+      "difficulty": 2,
+      "question": "统计每个听众的播放次数（姓名、次数），按次数降序。",
+      "reference_sql": "SELECT l.name, COUNT(*) AS cnt FROM plays p JOIN listeners l ON l.id = p.user_id GROUP BY l.id, l.name ORDER BY cnt DESC, l.id ASC;",
+      "hints": [
+        "播放表连听众表。",
+        "按听众分组。",
+        "GROUP BY l.id, l.name。"
+      ],
+      "order_matters": true,
+      "id": "mus_04"
+    },
+    {
+      "dataset": "music",
+      "topic": "日期函数",
+      "difficulty": 2,
+      "question": "按月统计播放量，按月份升序。",
+      "reference_sql": "SELECT substr(play_date, 1, 7) AS ym, COUNT(*) AS cnt FROM plays GROUP BY ym ORDER BY ym;",
+      "hints": [
+        "截取月份用 substr。",
+        "按月份分组。",
+        "GROUP BY substr(play_date,1,7)。"
+      ],
+      "order_matters": true,
+      "id": "mus_06"
+    },
+    {
+      "dataset": "music",
+      "topic": "GROUP BY / HAVING",
+      "difficulty": 2,
+      "question": "统计每个歌手的播放量（歌手、次数），按次数降序。",
+      "reference_sql": "SELECT s.singer, COUNT(*) AS cnt FROM plays p JOIN songs s ON s.id = p.song_id GROUP BY s.singer ORDER BY cnt DESC;",
+      "hints": [
+        "按歌手分组。",
+        "COUNT(*) 数播放。",
+        "GROUP BY s.singer。"
+      ],
+      "order_matters": true,
+      "id": "mus_08"
+    },
+    {
+      "dataset": "music",
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "统计 18 到 25 岁听众的播放次数。",
+      "reference_sql": "SELECT COUNT(*) AS cnt FROM plays p JOIN listeners l ON l.id = p.user_id WHERE l.age BETWEEN 18 AND 25;",
+      "hints": [
+        "年龄在 listeners 表。",
+        "用 BETWEEN 过滤。",
+        "WHERE l.age BETWEEN 18 AND 25。"
+      ],
+      "order_matters": false,
+      "id": "mus_05"
+    },
+    {
+      "dataset": "music",
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "查询从未被播放过的歌曲名称。",
+      "reference_sql": "SELECT s.name FROM songs s LEFT JOIN plays p ON p.song_id = s.id WHERE p.id IS NULL ORDER BY s.id;",
+      "hints": [
+        "LEFT JOIN 保留所有歌。",
+        "没播放的在右表是 NULL。",
+        "WHERE p.id IS NULL。"
+      ],
+      "order_matters": true,
+      "id": "mus_09"
+    },
+    {
+      "dataset": "music",
+      "topic": "JOIN",
+      "difficulty": 3,
+      "question": "统计每个城市的播放量，按播放量降序。",
+      "reference_sql": "SELECT l.city, COUNT(*) AS cnt FROM plays p JOIN listeners l ON l.id = p.user_id GROUP BY l.city ORDER BY cnt DESC;",
+      "hints": [
+        "城市在 listeners 表。",
+        "按城市分组。",
+        "GROUP BY l.city。"
+      ],
+      "order_matters": true,
+      "id": "mus_10"
+    },
+    {
+      "dataset": "music",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "question": "查询每个月播放量最高的歌曲（月份、歌名、次数）。",
+      "reference_sql": "WITH t AS (SELECT substr(play_date, 1, 7) AS ym, s.name AS name, COUNT(*) AS cnt FROM plays p JOIN songs s ON s.id = p.song_id GROUP BY ym, s.id, s.name), r AS (SELECT ym, name, cnt, ROW_NUMBER() OVER (PARTITION BY ym ORDER BY cnt DESC, name ASC) AS rn FROM t) SELECT ym, name, cnt FROM r WHERE rn = 1 ORDER BY ym;",
+      "hints": [
+        "先按月、按歌计数。",
+        "再按月分区排名。",
+        "ROW_NUMBER() OVER (PARTITION BY ym ORDER BY cnt DESC)。"
+      ],
+      "order_matters": true,
+      "id": "mus_07"
     }
   ]
 }

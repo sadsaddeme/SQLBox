@@ -80,6 +80,13 @@ DATASETS: dict[str, dict] = {
         "seed": "seed_restaurant.sql",
         "tables": ["orders", "order_items"],
     },
+    "music": {
+        "label": "音乐播放",
+        "db": "music.db",
+        "schema": "schema_music.sql",
+        "seed": "seed_music.sql",
+        "tables": ["listeners", "songs", "plays"],
+    },
 }
 
 DEFAULT = "shop"
