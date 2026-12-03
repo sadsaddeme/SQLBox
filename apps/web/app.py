@@ -86,9 +86,12 @@ def sidebar() -> None:
         st.radio("导航", ["课程", "练习", "查缺补漏", "聊天", "面试", "我的"], key="nav", label_visibility="collapsed")
 
         st.divider()
-        solved = len(st.session_state.solved)
-        total = len(st.session_state.get("exercise_ids") or []) or 36
-        st.progress(min(solved / max(total, 1), 1.0), text=f"已通过 {solved} / {total} 题")
+        try:
+            m = api.mastery(st.session_state.user_id)
+            st.progress(m["mastery"] / 100, text=f"SQL 掌握度 {m['mastery']}%")
+            st.caption(f"做过 {m['attempted']} 题 · 正确率 {int(m['accuracy'] * 100)}%")
+        except api.ApiError:
+            st.caption("掌握度暂不可用")
         info = st.session_state.get("api_info") or {}
         st.caption(f"题库 {info.get('exercises', '?')} 题 · 模型 {info.get('llm', '?')}")
         if st.button("重置本次进度", use_container_width=True):
@@ -296,10 +299,9 @@ def page_practice() -> None:
         st.rerun()
 
     st.markdown(f"### {data.get('question', '')}")
-    if st.session_state.last_hint:
-        st.info(f"💡 {st.session_state.last_hint}")
-    elif data.get("hint_level", 0) > 0 and data.get("hints"):
-        st.info(f"💡 {data['hints'][data['hint_level'] - 1]}")
+    level_now = int(data.get("hint_level", 0) or 0)
+    if level_now > 0:
+        st.caption(f"💡 已发放第 {level_now} 级提示，见下方「问教练」")
 
     meta = st.session_state.get("exercise_meta", {})
     dataset = data.get("dataset", meta.get(exercise_id, {}).get("dataset", "shop"))
@@ -412,12 +414,14 @@ def page_practice() -> None:
         hint = api.agent_hint(st.session_state.session_id)
         text = hint.get("hint") or hint.get("message") or ""
         st.session_state.last_hint = text
+        st.session_state.open_chat = True
         chats = st.session_state.practice_chats.setdefault(exercise_id, [])
         chats.append({"role": "user", "content": "给个提示"})
         chats.append({"role": "assistant", "content": f"（第 {hint.get('hint_level', 1)} 级）{text}"})
         if st.session_state.exercise_data:
             st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
             st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
+        st.toast(f"第 {hint.get('hint_level', 1)} 级提示：{text}", icon="💡")
         st.rerun()
 
     reveal = (st.session_state.last_result or {}).get("reveal_answer", False)
@@ -435,7 +439,7 @@ def page_practice() -> None:
             st.toast("已经是最后一题了")
 
 
-    with st.expander("💬 问教练（每题最多 3 级提示）", expanded=False):
+    with st.expander("💬 问教练（每题最多 3 级提示）", expanded=st.session_state.get("open_chat", False)):
         chats = st.session_state.practice_chats.setdefault(exercise_id, [])
         for item in chats[-4:]:
             who = "你" if item["role"] == "user" else "教练"
@@ -443,6 +447,7 @@ def page_practice() -> None:
 
         ask_cols = st.columns(2)
         if ask_cols[0].button("给个提示", key=f"ask_hint_{exercise_id}", use_container_width=True):
+            st.session_state.open_chat = True
             hint = api.agent_hint(st.session_state.session_id)
             text = hint.get("hint") or hint.get("message") or ""
             chats.append({"role": "user", "content": "给个提示"})

@@ -120,6 +120,9 @@ def generate(user_id: str) -> dict | None:
             dataset=dataset,
         )
         exercises.register(ex, result)
+        import generated_store
+
+        generated_store.save(ex)
         return {
             "id": ex.id,
             "question": question,

@@ -30,6 +30,11 @@ app.add_middleware(
 _EXERCISES = exercises.load()
 _INTERVIEW = interview.load()
 
+# 把查缺补漏生成过的题恢复到题库（重启后错题/收藏仍可打开）
+import generated_store  # noqa: E402
+
+_GENERATED = generated_store.load_into_registry()
+
 # ---------- 入参 ----------
 
 
@@ -194,6 +199,7 @@ def agent_start(body: AgentStartIn) -> dict:
 def agent_submit(body: AgentSubmitIn) -> dict:
     result = coach.submit(body.session_id, body.sql)
     if body.user_id:
+        user_state.record_attempt(body.user_id, result["exercise_id"], bool(result.get("match")))
         if result.get("match"):
             user_state.clear_wrong(body.user_id, result["exercise_id"])
         else:
@@ -302,6 +308,11 @@ def user_wrong(user_id: str) -> dict:
     return {"items": user_state.list_wrong(user_id)}
 
 
+@app.get("/api/user/mastery")
+def user_mastery(user_id: str) -> dict:
+    return user_state.mastery(user_id, len(_EXERCISES))
+
+
 @app.post("/api/user/wrong/clear")
 def user_wrong_clear(body: FavoriteIn) -> dict:
     user_state.clear_wrong(body.user_id, body.exercise_id)
@@ -346,6 +357,7 @@ def interview_generate(body: "GenerateIn | None" = None) -> dict:
 def interview_submit(body: InterviewSubmitIn) -> dict:
     report = interview.submit(body.exercise_id, body.sql, body.elapsed_s)
     if body.user_id:
+        user_state.record_attempt(body.user_id, body.exercise_id, bool(report.get("match")))
         if report.get("match"):
             user_state.clear_wrong(body.user_id, body.exercise_id)
         else:
@@ -363,6 +375,7 @@ def interview_round_submit(body: RoundSubmitIn) -> dict:
     result = interview.grade_round([a.model_dump() for a in body.answers])
     if body.user_id:
         for answer, report in zip(body.answers, result.get("reports", [])):
+            user_state.record_attempt(body.user_id, answer.exercise_id, bool(report.get("match")))
             if report.get("match"):
                 user_state.clear_wrong(body.user_id, answer.exercise_id)
             else:

@@ -19,7 +19,50 @@ def _conn() -> sqlite3.Connection:
     cols = {row[1] for row in conn.execute("PRAGMA table_info(favorites)")}
     if "note" not in cols:
         conn.execute("ALTER TABLE favorites ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS progress (user_id TEXT, exercise_id TEXT, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 1, updated_at REAL NOT NULL, PRIMARY KEY (user_id, exercise_id))"
+    )
     return conn
+
+
+def record_attempt(user_id: str, exercise_id: str, ok: bool) -> None:
+    conn = _conn()
+    try:
+        conn.execute(
+            """
+            INSERT INTO progress (user_id, exercise_id, status, attempts, updated_at)
+            VALUES (?, ?, ?, 1, ?)
+            ON CONFLICT(user_id, exercise_id)
+            DO UPDATE SET status=excluded.status, attempts=progress.attempts + 1, updated_at=excluded.updated_at
+            """,
+            (user_id, exercise_id, "solved" if ok else "tried", time.time()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def mastery(user_id: str, total: int) -> dict:
+    conn = _conn()
+    try:
+        rows = conn.execute(
+            "SELECT status, attempts FROM progress WHERE user_id=?", (user_id,)
+        ).fetchall()
+    finally:
+        conn.close()
+    attempted = len(rows)
+    solved = sum(1 for status, _ in rows if status == "solved")
+    accuracy = solved / attempted if attempted else 0.0
+    coverage = min(1.0, attempted / total) if total else 0.0
+    score = round(100 * (0.6 * accuracy + 0.4 * coverage))
+    return {
+        "mastery": score,
+        "accuracy": round(accuracy, 3),
+        "coverage": round(coverage, 3),
+        "attempted": attempted,
+        "solved": solved,
+        "total": total,
+    }
 
 
 def toggle_favorite(user_id: str, exercise_id: str, note: str = "") -> bool:

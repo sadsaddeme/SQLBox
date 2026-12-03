@@ -123,6 +123,10 @@ def wrong_clear(user_id: str, exercise_id: str) -> dict:
     return post("/api/user/wrong/clear", {"user_id": user_id, "exercise_id": exercise_id})
 
 
+def mastery(user_id: str) -> dict:
+    return get(f"/api/user/mastery?user_id={user_id}")
+
+
 def interview_start(exercise_id: str | None = None) -> dict:
     return post("/api/interview/start", {"exercise_id": exercise_id})
 
