@@ -11,16 +11,27 @@ sys.path.insert(0, str(ROOT / "services" / "sql-api"))
 
 from sandbox import run_sql  # noqa: E402
 
+import re
+
 DATA = ROOT / "services" / "sql-api" / "data" / "exercises.json"
 MIN_PER_TOPIC = {
-    "SELECT / WHERE": 20,
-    "ORDER BY / LIMIT": 10,
-    "GROUP BY / HAVING": 15,
-    "JOIN": 18,
+    "SELECT / WHERE": 12,
+    "ORDER BY / LIMIT": 6,
+    "GROUP BY / HAVING": 10,
+    "JOIN": 14,
     "子查询": 10,
-    "函数与 CASE": 8,
+    "函数与 CASE": 6,
+    "窗口函数": 10,
+    "CTE 与集合": 8,
+    "综合案例": 10,
 }
 TOTAL = 100
+
+
+def shape(sql: str) -> str:
+    s = re.sub(r"'[^']*'", "?", sql.lower())
+    s = re.sub(r"\d+", "?", s)
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def main() -> int:
@@ -39,6 +50,11 @@ def main() -> int:
     for topic, want in MIN_PER_TOPIC.items():
         if dist.get(topic, 0) < want:
             problems.append(f"分布不足：{topic} 至少 {want}，实际 {dist.get(topic, 0)}")
+
+    shapes = Counter(shape(e["reference_sql"]) for e in exercises)
+    duplicated = [(s, n) for s, n in shapes.items() if n > 1]
+    if duplicated:
+        problems.append(f"有 {len(duplicated)} 组同结构重复题，例如：{duplicated[0][0][:60]}")
 
     print(f"{'id':10s} {'topic':18s} {'diff':4s} {'rows':5s} {'cols':4s} {'ms':5s}  ok")
     for e in exercises:

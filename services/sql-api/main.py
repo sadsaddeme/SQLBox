@@ -14,6 +14,7 @@ import interview
 import llm
 import question_agent
 import sandbox
+import user_state
 from sandbox import SandboxError
 
 app = FastAPI(title="SQLBox API", version="0.1.0")
@@ -48,6 +49,7 @@ class AgentStartIn(BaseModel):
 class AgentSubmitIn(BaseModel):
     session_id: str
     sql: str = Field(min_length=1, max_length=4000)
+    user_id: str | None = None
 
 
 class SessionIn(BaseModel):
@@ -175,7 +177,13 @@ def agent_start(body: AgentStartIn) -> dict:
 
 @app.post("/api/agent/submit")
 def agent_submit(body: AgentSubmitIn) -> dict:
-    return coach.submit(body.session_id, body.sql)
+    result = coach.submit(body.session_id, body.sql)
+    if body.user_id:
+        if result.get("match"):
+            user_state.clear_wrong(body.user_id, result["exercise_id"])
+        else:
+            user_state.record_wrong(body.user_id, result["exercise_id"], body.sql)
+    return result
 
 
 @app.post("/api/agent/hint")
@@ -186,6 +194,36 @@ def agent_hint(body: SessionIn) -> dict:
 @app.post("/api/agent/chat")
 def agent_chat(body: ChatIn) -> dict:
     return coach.chat(body.session_id, body.message, body.context)
+
+
+# ---------- 收藏夹 / 错题集 ----------
+
+
+class FavoriteIn(BaseModel):
+    user_id: str
+    exercise_id: str
+
+
+@app.post("/api/user/favorite")
+def user_favorite(body: FavoriteIn) -> dict:
+    favorited = user_state.toggle_favorite(body.user_id, body.exercise_id)
+    return {"ok": True, "favorited": favorited}
+
+
+@app.get("/api/user/favorites")
+def user_favorites(user_id: str) -> dict:
+    return {"items": user_state.list_favorites(user_id)}
+
+
+@app.get("/api/user/wrong")
+def user_wrong(user_id: str) -> dict:
+    return {"items": user_state.list_wrong(user_id)}
+
+
+@app.post("/api/user/wrong/clear")
+def user_wrong_clear(body: FavoriteIn) -> dict:
+    user_state.clear_wrong(body.user_id, body.exercise_id)
+    return {"ok": True}
 
 
 # ---------- 面试 ----------

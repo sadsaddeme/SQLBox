@@ -558,6 +558,218 @@ ORDER BY orders DESC, aov DESC;
         "sql": "SELECT u.city, COUNT(*) AS orders, ROUND(AVG(o.amount), 2) AS aov FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY orders DESC, aov DESC;",
         "exercises": ["join_01", "group_04"],
     },
+    {
+        "key": "s25",
+        "title": "第 25 节 · 常用内置函数总览",
+        "summary": "字符串、数值、日期，各有常用函数。",
+        "tables": ["products"],
+        "body": """
+**三类最常用**：
+
+| 类别 | 函数 | 用途 |
+|---|---|---|
+| 字符串 | `length`、`substr`、`upper`、`replace` | 长度、截取、大小写、替换 |
+| 数值 | `abs`、`round`、`cast` | 绝对值、四舍五入、类型转换 |
+| 日期 | `date`、`strftime`、`julianday` | 取日期、格式化、算天数差 |
+
+```sql
+SELECT name, upper(name), length(name), round(price * 1.1, 1)
+FROM products;
+```
+
+**注意**：SQLite 的函数和 MySQL 不完全一样（比如没有 `IFNULL`，用 `COALESCE`）。
+""",
+        "sql": "SELECT name, upper(name) AS name_up, length(name) AS len, round(price * 1.1, 1) AS price_up FROM products LIMIT 5;",
+        "exercises": ["func_08"],
+    },
+    {
+        "key": "s26",
+        "title": "第 26 节 · 字符串函数进阶",
+        "summary": "拼接、替换、聚合拼接。",
+        "tables": ["users"],
+        "body": """
+```sql
+SELECT city, group_concat(name, '、') AS names
+FROM users
+GROUP BY city;
+```
+
+- `group_concat(列, 分隔符)`：把一组值拼成一个字符串；
+- `replace(字段, 旧, 新)`：替换子串；
+- `instr(字段, 子串)`：返回位置，找不到返回 0；
+- `||` 也能拼接：`name || '（' || city || '）'`。
+
+**业务里常见**：把明细拼成一行给人看、把城市名统一成英文。
+""",
+        "sql": "SELECT city, group_concat(name, '、') AS names FROM users GROUP BY city;",
+        "exercises": ["func_02"],
+    },
+    {
+        "key": "s27",
+        "title": "第 27 节 · 日期函数进阶",
+        "summary": "格式化、取月初、算天数差。",
+        "tables": ["orders"],
+        "body": """
+```sql
+SELECT id,
+       strftime('%Y-%m', created_at) AS ym,
+       strftime('%d', created_at)   AS day
+FROM orders;
+```
+
+- `strftime('%Y-%m', 日期)` 格式化；
+- `date(日期, 'start of month')` 取当月 1 号；
+- `julianday(a) - julianday(b)` 得到相差天数；
+- 按周/月汇总时，先格式化成对应粒度再 `GROUP BY`。
+
+**业务里常见**：日报、月报、留存计算，都从“把时间切成桶”开始。
+""",
+        "sql": "SELECT id, strftime('%Y-%m', created_at) AS ym, strftime('%d', created_at) AS day FROM orders ORDER BY id LIMIT 5;",
+        "exercises": ["func_05"],
+    },
+    {
+        "key": "s28",
+        "title": "第 28 节 · 窗口函数进阶",
+        "summary": "LAG / LEAD / 累计 / 分区。",
+        "tables": ["orders"],
+        "body": """
+```sql
+SELECT id, amount,
+       LAG(amount) OVER (ORDER BY id) AS prev,
+       amount - LAG(amount) OVER (ORDER BY id) AS delta
+FROM orders;
+```
+
+- `LAG` 取上一行，`LEAD` 取下一行；
+- `SUM(...) OVER (ORDER BY ...)` 做累计；
+- `PARTITION BY` 表示“在每个分组内算”；
+- 窗口函数不折叠行，适合做同比、环比、累计占比。
+
+**业务里常见**：环比增长率、累计 GMV、用户第 N 笔订单。
+""",
+        "sql": "SELECT id, amount, LAG(amount) OVER (ORDER BY id) AS prev, amount - LAG(amount) OVER (ORDER BY id) AS delta FROM orders ORDER BY id LIMIT 8;",
+        "exercises": ["win_12"],
+    },
+    {
+        "key": "s29",
+        "title": "第 29 节 · 业务指标：GMV / 客单价 / 复购率",
+        "summary": "面试和工作中最常被问的三个指标。",
+        "tables": ["orders"],
+        "body": """
+**三个指标的定义**
+
+- **GMV**：订单金额总和 `SUM(amount)`；
+- **客单价 AOV**：GMV ÷ 订单数 `AVG(amount)`；
+- **复购率**：下单 ≥2 次的用户 ÷ 下单用户数。
+
+```sql
+SELECT COUNT(*) AS orders, SUM(amount) AS gmv, ROUND(AVG(amount), 2) AS aov
+FROM orders;
+```
+
+复购率要先按用户聚合，再在外层算比例：
+
+```sql
+SELECT ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4)
+FROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id);
+```
+
+**坑**：复购率的分母是“下单用户”，不是“全部注册用户”。
+""",
+        "sql": "WITH t AS (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id) SELECT (SELECT SUM(amount) FROM orders) AS gmv, (SELECT ROUND(AVG(amount), 2) FROM orders) AS aov, ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4) AS repeat_rate FROM t;",
+        "exercises": ["mix_11"],
+    },
+    {
+        "key": "s30",
+        "title": "第 30 节 · 业务指标：留存与占比",
+        "summary": "次日留存怎么算，占比怎么算。",
+        "tables": ["orders"],
+        "body": """
+**留存的标准写法**（以“首单后 30 天内复购”为例）：
+
+```sql
+WITH first AS (
+  SELECT user_id, MIN(created_at) AS f FROM orders GROUP BY user_id
+)
+SELECT COUNT(*) AS buyers,
+       SUM(CASE WHEN julianday(o.created_at) - julianday(f.f)
+                BETWEEN 1 AND 30 THEN 1 ELSE 0 END) AS repeat_30d
+FROM first f JOIN orders o ON o.user_id = f.user_id
+WHERE o.created_at > f.f;
+```
+
+**次日留存的通用套路**：
+
+1. 定义“活跃日”（这里是下单日）；
+2. 自连接：同一用户、日期差 = 1；
+3. 留存率 = 次日仍活跃的用户数 ÷ 当日活跃用户数。
+
+**占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。
+
+**说明**：当前数据每 3 天才有一笔订单，没有连续两天，所以演示用“30 日复购”，套路完全一样。
+""",
+        "sql": "WITH first AS (SELECT user_id, MIN(created_at) AS f FROM orders GROUP BY user_id) SELECT COUNT(*) AS buyers, SUM(CASE WHEN julianday(o.created_at) - julianday(f.f) BETWEEN 1 AND 30 THEN 1 ELSE 0 END) AS repeat_30d FROM first f JOIN orders o ON o.user_id = f.user_id WHERE o.created_at > f.f;",
+        "exercises": ["win_11"],
+    },
+    {
+        "key": "s31",
+        "title": "第 31 节 · 用户分层（简化 RFM）",
+        "summary": "用三个维度给用户分组。",
+        "tables": ["users", "orders"],
+        "body": """
+**RFM 简化版**
+
+- **R**（Recency）：最近一次下单距今多少天；
+- **F**（Frequency）：下单次数；
+- **M**（Monetary）：累计金额。
+
+```sql
+SELECT u.name,
+       COUNT(*) AS freq,
+       SUM(o.amount) AS monetary,
+       CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency
+FROM users u JOIN orders o ON o.user_id = u.id
+GROUP BY u.id, u.name
+ORDER BY monetary DESC;
+```
+
+拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。
+
+**业务里常见**：运营分层、精准触达；面试常问“怎么用 SQL 做用户分层”。
+""",
+        "sql": "SELECT u.name, COUNT(*) AS freq, SUM(o.amount) AS monetary, CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency_days FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY monetary DESC LIMIT 5;",
+        "exercises": ["mix_02"],
+    },
+    {
+        "key": "s32",
+        "title": "第 32 节 · 综合案例：月度经营日报",
+        "summary": "把函数、分组、去重计数拼成一张报表。",
+        "tables": ["orders"],
+        "body": """
+**目标**：一个月一行，包含订单数、GMV、下单用户数。
+
+```sql
+SELECT substr(created_at, 1, 7) AS ym,
+       COUNT(*) AS orders,
+       SUM(amount) AS gmv,
+       COUNT(DISTINCT user_id) AS buyers
+FROM orders
+GROUP BY ym
+ORDER BY ym;
+```
+
+拆解顺序（面试答题也用这个顺序）：
+
+1. **粒度**：一行代表什么？→ 月份；
+2. **指标**：订单数、GMV、买家数；
+3. **去重**：买家数必须 `COUNT(DISTINCT user_id)`；
+4. **排序**：按月升序。
+
+会了这一套，把“月份”换成“城市/类目/渠道”，就是另一张报表。
+""",
+        "sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS orders, SUM(amount) AS gmv, COUNT(DISTINCT user_id) AS buyers FROM orders GROUP BY ym ORDER BY ym;",
+        "exercises": ["mix_01"],
+    },
 ]
 
 

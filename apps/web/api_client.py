@@ -66,8 +66,11 @@ def agent_start(session_id: str, exercise_id: str) -> dict:
     return post("/api/agent/start", {"session_id": session_id, "exercise_id": exercise_id})
 
 
-def agent_submit(session_id: str, sql: str) -> dict:
-    return post("/api/agent/submit", {"session_id": session_id, "sql": sql})
+def agent_submit(session_id: str, sql: str, user_id: str | None = None) -> dict:
+    payload: dict = {"session_id": session_id, "sql": sql}
+    if user_id:
+        payload["user_id"] = user_id
+    return post("/api/agent/submit", payload)
 
 
 def agent_hint(session_id: str) -> dict:
@@ -79,6 +82,22 @@ def agent_chat(session_id: str, message: str, context: str | None = None) -> dic
     if context:
         payload["context"] = context
     return post("/api/agent/chat", payload)
+
+
+def favorite_toggle(user_id: str, exercise_id: str) -> dict:
+    return post("/api/user/favorite", {"user_id": user_id, "exercise_id": exercise_id})
+
+
+def favorites(user_id: str) -> list[str]:
+    return get(f"/api/user/favorites?user_id={user_id}")["items"]
+
+
+def wrong_list(user_id: str) -> list[dict]:
+    return get(f"/api/user/wrong?user_id={user_id}")["items"]
+
+
+def wrong_clear(user_id: str, exercise_id: str) -> dict:
+    return post("/api/user/wrong/clear", {"user_id": user_id, "exercise_id": exercise_id})
 
 
 def interview_start(exercise_id: str | None = None) -> dict:

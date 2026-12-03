@@ -165,3 +165,27 @@ def test_interview_round():
     assert report["ok"] is True
     assert report["count"] == 3
     assert "average" in report
+
+
+def test_wrong_collection_auto_add_and_clear():
+    user = "pytest-user"
+    client.post("/api/agent/start", json={"session_id": "w1", "exercise_id": "join_01"})
+    client.post("/api/agent/submit", json={"session_id": "w1", "sql": "SELECT 1", "user_id": user})
+
+    wrong = client.get("/api/user/wrong", params={"user_id": user}).json()["items"]
+    assert any(item["exercise_id"] == "join_01" for item in wrong)
+
+    client.post("/api/agent/submit", json={"session_id": "w1", "sql": RIGHT_JOIN_01, "user_id": user})
+    wrong_after = client.get("/api/user/wrong", params={"user_id": user}).json()["items"]
+    assert not any(item["exercise_id"] == "join_01" for item in wrong_after)
+
+
+def test_favorite_toggle():
+    user = "pytest-fav"
+    client.post("/api/user/wrong/clear", json={"user_id": user, "exercise_id": "join_02"})
+    first = client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"}).json()
+    favs = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
+    assert first["favorited"] is (("join_02" in favs))
+    client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"})
+    favs_after = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
+    assert "join_02" not in favs_after

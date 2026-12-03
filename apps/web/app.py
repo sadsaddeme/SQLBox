@@ -35,6 +35,7 @@ defaults = {
     "iv_data": None,
     "iv_started_at": 0.0,
     "iv_report": None,
+    "user_id": None,
 }
 for key, value in defaults.items():
     st.session_state.setdefault(key, value)
@@ -201,22 +202,52 @@ def page_course() -> None:
 # ---------------- 练习 ----------------
 
 
-def _result_card(result: dict) -> None:
+def _result_summary(result: dict | None) -> None:
+    if not result:
+        st.caption("提交后，这里显示你的执行结果概览。")
+        return
     if result.get("match"):
-        st.success(f"✅ 通过！用时 {result.get('elapsed_ms', 0)} ms")
+        st.success(f"✅ 通过 · {result.get('row_count', 0)} 行 · {result.get('elapsed_ms', 0)} ms")
     elif result.get("error"):
         st.error(f"🔴 执行出错：{result['error']['message']}")
     else:
         st.warning(f"🟡 还不对：{result.get('detail') or '结果不一致'}")
-    if result.get("message") and not result.get("match"):
-        st.info(result["message"])
+        st.caption(f"{result.get('row_count', 0)} 行 · {result.get('elapsed_ms', 0)} ms")
     if result.get("rows"):
+        preview_rows = result["rows"][:5]
         st.dataframe(
-            pd.DataFrame(result["rows"], columns=result["columns"]),
+            pd.DataFrame(preview_rows, columns=result["columns"]),
             use_container_width=True,
             hide_index=True,
-            height=260,
+            height=180,
         )
+        if result.get("row_count", 0) > 5:
+            st.caption(f"仅显示前 5 行，共 {result['row_count']} 行")
+
+
+def _collections(user_id: str, ids: list[str]) -> None:
+    favorites = api.favorites(user_id)
+    wrong_items = api.wrong_list(user_id)
+    left, right = st.columns(2)
+    with left:
+        with st.expander(f"⭐ 收藏夹（{len(favorites)}）", expanded=False):
+            if not favorites:
+                st.caption("看到好题点右上角「☆ 收藏」。")
+            for eid in favorites:
+                if st.button(eid, key=f"fav_{eid}", use_container_width=True):
+                    jump("练习", eid)
+    with right:
+        with st.expander(f"❌ 错题集（{len(wrong_items)}）", expanded=False):
+            if not wrong_items:
+                st.caption("做错会自动进来，做对后自动移出。")
+            for item in wrong_items:
+                eid = item["exercise_id"]
+                row = st.columns([3, 1])
+                if row[0].button(f"{eid} · 错 {item['times']} 次", key=f"wrong_{eid}", use_container_width=True):
+                    jump("练习", eid)
+                if row[1].button("移除", key=f"rm_{eid}", use_container_width=True):
+                    api.wrong_clear(user_id, eid)
+                    st.rerun()
 
 
 def page_practice() -> None:
@@ -236,152 +267,154 @@ def page_practice() -> None:
     data = st.session_state.exercise_data or {}
     ids = st.session_state.get("exercise_ids") or [exercise_id]
     index = ids.index(exercise_id) + 1 if exercise_id in ids else 1
+    uid = st.session_state.user_id
+    favorites = api.favorites(uid)
 
-    head = st.columns([3, 1, 1, 1])
+    head = st.columns([3, 1, 1, 1, 1])
     head[0].markdown(f"### 第 {index} / {len(ids)} 题 · {data.get('topic', '')}")
-    head[1].metric("难度", "★" * data.get("difficulty", 1) + "☆" * (3 - data.get("difficulty", 1)))
+    head[1].metric("难度", "★" * data.get("difficulty", 1) + "☆" * max(0, 4 - data.get("difficulty", 1)))
     head[2].metric("尝试", f"{data.get('attempts', 0)} / {data.get('max_attempts', 3)}")
-    head[3].metric("提示等级", data.get("hint_level_name", "未开始"))
+    level = int(data.get("hint_level", 0) or 0)
+    head[3].metric("提示", f"Lv.{level}" if level else "—")
+    favorite_label = "★ 已收藏" if exercise_id in favorites else "☆ 收藏"
+    if head[4].button(favorite_label, use_container_width=True):
+        api.favorite_toggle(uid, exercise_id)
+        st.rerun()
 
-    left, right = st.columns([3, 2], gap="large")
+    st.markdown(f"### {data.get('question', '')}")
+    if st.session_state.last_hint:
+        st.info(f"💡 {st.session_state.last_hint}")
+    elif data.get("hint_level", 0) > 0 and data.get("hints"):
+        st.info(f"💡 {data['hints'][data['hint_level'] - 1]}")
 
+    meta = st.session_state.get("exercise_meta", {})
+    topics = ["全部"] + list(dict.fromkeys(meta[i]["topic"] for i in ids if i in meta))
+    f_topic, f_item = st.columns([1, 2])
+    topic = f_topic.selectbox("类型", topics, key="topic_filter", label_visibility="collapsed")
+    pool = [i for i in ids if topic == "全部" or meta.get(i, {}).get("topic") == topic]
+    choice = f_item.selectbox(
+        "题目",
+        pool,
+        index=pool.index(exercise_id) if exercise_id in pool else 0,
+        format_func=lambda x: (
+            f"{x} · {meta.get(x, {}).get('topic', '')} · "
+            f"{'★' * meta.get(x, {}).get('difficulty', 1)}"
+            f"{'☆' * max(0, 4 - meta.get(x, {}).get('difficulty', 1))}"
+        ),
+        key=f"pick_{exercise_id}",
+        label_visibility="collapsed",
+    )
+    if choice != exercise_id:
+        jump("练习", choice)
+
+    st.divider()
+
+    left, right = st.columns(2, gap="large")
     with left:
-        meta = st.session_state.get("exercise_meta", {})
-        topics = ["全部"] + list(dict.fromkeys(meta[i]["topic"] for i in ids if i in meta))
-        f_topic, f_item = st.columns([1, 2])
-        topic = f_topic.selectbox("类型", topics, key="topic_filter", label_visibility="collapsed")
-        pool = [i for i in ids if topic == "全部" or meta.get(i, {}).get("topic") == topic]
-        choice = f_item.selectbox(
-            "题目",
-            pool,
-            index=pool.index(exercise_id) if exercise_id in pool else 0,
-            format_func=lambda x: (
-                f"{x} · {meta.get(x, {}).get('topic', '')} · "
-                f"{'★' * meta.get(x, {}).get('difficulty', 1)}"
-                f"{'☆' * (3 - meta.get(x, {}).get('difficulty', 1))}"
-            ),
-            key=f"pick_{exercise_id}",
-            label_visibility="collapsed",
-        )
-        if choice != exercise_id:
-            jump("练习", choice)
-
-        st.markdown(f"**{data.get('question', '')}**")
-        if st.session_state.last_hint:
-            st.info(f"💡 {st.session_state.last_hint}")
-        elif data.get("hint_level", 0) > 0 and data.get("hints"):
-            st.info(f"💡 {data['hints'][data['hint_level'] - 1]}")
-
-    with right:
-        with st.expander("📋 表结构", expanded=False):
+        st.markdown("#### 📊 数据预览（各表前 5 行）")
+        preview = _preview()
+        if preview:
+            tabs = st.tabs(list(preview.keys()))
+            for tab, name in zip(tabs, preview.keys()):
+                with tab:
+                    st.dataframe(
+                        pd.DataFrame(preview[name]["rows"], columns=preview[name]["columns"]).fillna("—"),
+                        hide_index=True,
+                        height=200,
+                    )
+        else:
+            st.caption("数据未加载")
+        with st.expander("📋 表结构"):
             st.code(data.get("schema", ""), language="text")
 
-        with st.expander("📊 数据预览（各表前 5 行）", expanded=False):
-            preview = _preview()
-            if preview:
-                tabs = st.tabs(list(preview.keys()))
-                for tab, name in zip(tabs, preview.keys()):
-                    with tab:
-                        st.dataframe(
-                            pd.DataFrame(preview[name]["rows"], columns=preview[name]["columns"]),
-                            hide_index=True,
-                            height=200,
-                        )
-            else:
-                st.caption("数据未加载")
+    with right:
+        st.markdown("#### 📈 你的结果概览")
+        _result_summary(st.session_state.last_result)
 
-        with st.form(key=f"form_{exercise_id}"):
-            sql = st.text_area("你的 SQL", height=200, key=f"sql_{exercise_id}", placeholder="SELECT ...")
-            submitted = st.form_submit_button("提交", type="primary")
+    with st.form(key=f"form_{exercise_id}"):
+        sql = st.text_area("你的 SQL", height=200, key=f"sql_{exercise_id}", placeholder="SELECT ...")
+        submitted = st.form_submit_button("提交", type="primary")
 
-        if submitted:
-            if not sql.strip():
-                st.warning("先写一句 SQL。")
-            else:
-                result = api.agent_submit(st.session_state.session_id, sql)
-                st.session_state.last_result = result
-                if st.session_state.exercise_data:
-                    st.session_state.exercise_data.update(
-                        {
-                            "attempts": result.get("attempts", 0),
-                            "hint_level": result.get("hint_level", 0),
-                            "hint_level_name": result.get("hint_level_name", ""),
-                        }
-                    )
-                if result.get("match"):
-                    st.session_state.last_hint = None
-                if result.get("match") and exercise_id not in st.session_state.solved:
-                    st.session_state.solved.append(exercise_id)
-                st.rerun()
+    if submitted:
+        if not sql.strip():
+            st.warning("先写一句 SQL。")
+        else:
+            result = api.agent_submit(st.session_state.session_id, sql, uid)
+            st.session_state.last_result = result
+            if st.session_state.exercise_data:
+                st.session_state.exercise_data.update(
+                    {
+                        "attempts": result.get("attempts", 0),
+                        "hint_level": result.get("hint_level", 0),
+                        "hint_level_name": result.get("hint_level_name", ""),
+                    }
+                )
+            if result.get("match"):
+                st.session_state.last_hint = None
+            if result.get("match") and exercise_id not in st.session_state.solved:
+                st.session_state.solved.append(exercise_id)
+            st.rerun()
 
-        cols = st.columns(3)
-        if cols[0].button("要提示", use_container_width=True):
+    cols = st.columns(3)
+    if cols[0].button("要提示", use_container_width=True):
+        hint = api.agent_hint(st.session_state.session_id)
+        st.session_state.last_hint = hint.get("hint") or hint.get("message")
+        if st.session_state.exercise_data:
+            st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
+            st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
+        st.rerun()
+
+    reveal = (st.session_state.last_result or {}).get("reveal_answer", False)
+    if cols[1].button("看答案", use_container_width=True, disabled=not reveal):
+        st.session_state.solution = api.solution(exercise_id)
+        st.rerun()
+
+    if cols[2].button("下一题", use_container_width=True):
+        nxt = (st.session_state.last_result or {}).get("next_exercise_id")
+        if not nxt and exercise_id in ids and ids.index(exercise_id) + 1 < len(ids):
+            nxt = ids[ids.index(exercise_id) + 1]
+        if nxt:
+            jump("练习", nxt)
+        else:
+            st.toast("已经是最后一题了")
+
+    _collections(uid, ids)
+
+    with st.expander("💬 问教练（每题最多 3 级提示）", expanded=False):
+        chats = st.session_state.practice_chats.setdefault(exercise_id, [])
+        for item in chats[-4:]:
+            who = "你" if item["role"] == "user" else "教练"
+            st.markdown(f"**{who}**：{item['content']}")
+
+        ask_cols = st.columns(2)
+        if ask_cols[0].button("给个提示", key=f"ask_hint_{exercise_id}", use_container_width=True):
             hint = api.agent_hint(st.session_state.session_id)
-            st.session_state.last_hint = hint.get("hint") or hint.get("message")
+            text = hint.get("hint") or hint.get("message") or ""
+            chats.append({"role": "user", "content": "给个提示"})
+            chats.append({"role": "assistant", "content": f"（第 {hint.get('hint_level', 1)} 级）{text}"})
             if st.session_state.exercise_data:
                 st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
                 st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
             st.rerun()
 
-        reveal = (st.session_state.last_result or {}).get("reveal_answer", False)
-        if cols[1].button("看答案", use_container_width=True, disabled=not reveal):
-            st.session_state.solution = api.solution(exercise_id)
+        if ask_cols[1].button("我错在哪", key=f"ask_err_{exercise_id}", use_container_width=True):
+            reply = api.agent_chat(st.session_state.session_id, "我错在哪？")
+            chats.append({"role": "user", "content": "我错在哪？"})
+            chats.append({"role": "assistant", "content": reply.get("reply", "")})
             st.rerun()
 
-        if cols[2].button("下一题", use_container_width=True):
-            nxt = (st.session_state.last_result or {}).get("next_exercise_id")
-            if not nxt and exercise_id in ids and ids.index(exercise_id) + 1 < len(ids):
-                nxt = ids[ids.index(exercise_id) + 1]
-            if nxt:
-                jump("练习", nxt)
-            else:
-                st.toast("已经是最后一题了")
-
-        with st.expander("💬 问教练（每题最多 3 级提示）", expanded=False):
-            chats = st.session_state.practice_chats.setdefault(exercise_id, [])
-            for item in chats[-4:]:
-                who = "你" if item["role"] == "user" else "教练"
-                st.markdown(f"**{who}**：{item['content']}")
-
-            ask_cols = st.columns(2)
-            if ask_cols[0].button("给个提示", key=f"ask_hint_{exercise_id}", use_container_width=True):
-                hint = api.agent_hint(st.session_state.session_id)
-                text = hint.get("hint") or hint.get("message") or ""
-                chats.append({"role": "user", "content": "给个提示"})
-                chats.append(
-                    {"role": "assistant", "content": f"（第 {hint.get('hint_level', 1)} 级）{text}"}
-                )
-                if st.session_state.exercise_data:
-                    st.session_state.exercise_data["hint_level"] = hint.get("hint_level", 0)
-                    st.session_state.exercise_data["hint_level_name"] = hint.get("hint_level_name", "")
-                st.rerun()
-
-            if ask_cols[1].button("我错在哪", key=f"ask_err_{exercise_id}", use_container_width=True):
-                reply = api.agent_chat(st.session_state.session_id, "我错在哪？")
-                chats.append({"role": "user", "content": "我错在哪？"})
-                chats.append({"role": "assistant", "content": reply.get("reply", "")})
-                st.rerun()
-
-            with st.form(key=f"ask_form_{exercise_id}", clear_on_submit=True):
-                question = st.text_input(
-                    "问点什么",
-                    label_visibility="collapsed",
-                    placeholder="比如：为什么这里要 LEFT JOIN？",
-                )
-                sent = st.form_submit_button("发送")
-            if sent and question.strip():
-                reply = api.agent_chat(st.session_state.session_id, question)
-                chats.append({"role": "user", "content": question})
-                chats.append({"role": "assistant", "content": reply.get("reply", "")})
-                st.rerun()
-
-    if st.session_state.last_result:
-        st.divider()
-        _result_card(st.session_state.last_result)
-        result = st.session_state.last_result
-        if result.get("match") and result.get("next_exercise_id"):
-            if st.button("➡️ 进入下一题", type="primary"):
-                jump("练习", result["next_exercise_id"])
+        with st.form(key=f"ask_form_{exercise_id}", clear_on_submit=True):
+            question = st.text_input(
+                "问点什么",
+                label_visibility="collapsed",
+                placeholder="比如：为什么这里要 LEFT JOIN？",
+            )
+            sent = st.form_submit_button("发送")
+        if sent and question.strip():
+            reply = api.agent_chat(st.session_state.session_id, question)
+            chats.append({"role": "user", "content": question})
+            chats.append({"role": "assistant", "content": reply.get("reply", "")})
+            st.rerun()
 
     if st.session_state.solution:
         sol = st.session_state.solution
@@ -599,6 +632,15 @@ def page_interview() -> None:
 # ---------------- 入口 ----------------
 
 api_guard()
+
+# 匿名用户 id：写进 URL（?uid=xxx），刷新不变；换浏览器就是另一个人
+_qp_uid = st.query_params.get("uid")
+if _qp_uid:
+    st.session_state.user_id = _qp_uid
+elif not st.session_state.get("user_id"):
+    _new_uid = uuid.uuid4().hex[:10]
+    st.session_state.user_id = _new_uid
+    st.query_params["uid"] = _new_uid
 
 # 支持深链：?ex=join_03 直接打开某道题
 _qp_ex = st.query_params.get("ex")
