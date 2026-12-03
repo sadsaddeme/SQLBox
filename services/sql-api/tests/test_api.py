@@ -186,10 +186,10 @@ def test_favorite_toggle():
     user = "pytest-fav"
     client.post("/api/user/wrong/clear", json={"user_id": user, "exercise_id": "join_02"})
     first = client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"}).json()
-    favs = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
-    assert first["favorited"] is (("join_02" in favs))
+    favs = [i["exercise_id"] for i in client.get("/api/user/favorites", params={"user_id": user}).json()["items"]]
+    assert first["favorited"] is ("join_02" in favs)
     client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"})
-    favs_after = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
+    favs_after = [i["exercise_id"] for i in client.get("/api/user/favorites", params={"user_id": user}).json()["items"]]
     assert "join_02" not in favs_after
 
 def test_multi_dataset_and_agent_trace():
