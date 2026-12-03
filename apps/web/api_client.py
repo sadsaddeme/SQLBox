@@ -20,7 +20,14 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
             resp = requests.get(url, timeout=TIMEOUT)
         else:
             resp = requests.post(url, json=payload or {}, timeout=TIMEOUT)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            detail = ""
+            try:
+                body = resp.json()
+                detail = str(body.get("detail") or body)[:300]
+            except Exception:  # noqa: BLE001
+                detail = resp.text[:300]
+            raise ApiError(f"后端返回 {resp.status_code}：{detail}")
         return resp.json()
     except requests.RequestException as exc:
         raise ApiError(f"无法连接后端（{BASE}）。请先运行 scripts/dev.ps1。\n{exc}") from exc

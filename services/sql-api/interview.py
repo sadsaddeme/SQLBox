@@ -248,6 +248,33 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
     else:
         question = get(question_id)
         expected = _expected[question_id]
+
+    if not sql or not sql.strip():
+        return {
+            "ok": True,
+            "exercise_id": question_id,
+            "question": question["question"],
+            "match": False,
+            "error": {"type": "empty", "message": "未作答"},
+            "message": "这道题没有作答，按 0 分计。",
+            "score": 0,
+            "passed": False,
+            "breakdown": {"correctness": 0, "efficiency": 0, "expression": 0, "edge": 0},
+            "notes": {
+                "correctness": "未作答（0 分）",
+                "efficiency": "",
+                "expression": "",
+                "edge": "",
+            },
+            "topic": question.get("topic", "综合案例"),
+            "difficulty": question.get("difficulty", 3),
+            "suggest_section": "第 1 节「SELECT 基础」",
+            "reference_sql": question["reference_sql"],
+            "columns": [],
+            "rows": [],
+            "time_used_s": round(elapsed_s, 1),
+        }
+
     dataset = question.get("dataset", "shop")
     try:
         result = sandbox.run_sql(sql, dataset)

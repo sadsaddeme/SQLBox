@@ -715,9 +715,14 @@ def page_interview() -> None:
                     }
                     for question in questions
                 ]
-                st.session_state.iv_report = api.interview_round_submit(answers, st.session_state.get("user_id"))
-                st.session_state.iv_phase = "done"
-                st.rerun()
+                if all(not a["sql"].strip() for a in answers):
+                    st.warning("至少写一题再提交；空着的题会按 0 分计。")
+                else:
+                    st.session_state.iv_report = api.interview_round_submit(
+                        answers, st.session_state.get("user_id")
+                    )
+                    st.session_state.iv_phase = "done"
+                    st.rerun()
             return
 
         # 单题（AI 生成）

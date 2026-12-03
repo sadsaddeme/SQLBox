@@ -82,7 +82,7 @@ class InterviewSubmitIn(BaseModel):
 
 class AnswerIn(BaseModel):
     exercise_id: str
-    sql: str = Field(min_length=1, max_length=4000)
+    sql: str = Field(default="", max_length=4000)
     elapsed_s: float = 0.0
 
 
