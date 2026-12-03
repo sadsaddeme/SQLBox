@@ -86,22 +86,15 @@ def start(question_id: str | None = None) -> dict:
 
 
 def start_round(size: int = 3) -> dict:
-    """一场面试：简单 / 中等 / 困难 各抽一题。"""
+    """一场面试：从困难题（≥3 星）里随机抽 3 题。"""
     import time
     import uuid
 
     load()
-    by_level: dict[int, list[dict]] = {1: [], 2: [], 3: []}
-    for question in _bank:
-        by_level.setdefault(question["difficulty"], []).append(question)
-
-    picked: list[dict] = []
-    for level in (1, 2, 3):
-        candidates = by_level.get(level) or []
-        if candidates:
-            picked.append(random.choice(candidates))
-    if not picked:
+    hard = [q for q in _bank if int(q.get("difficulty", 3)) >= 3]
+    if not hard:
         raise RuntimeError("面试题库为空")
+    picked = random.sample(hard, k=min(size, len(hard)))
 
     return {
         "round_id": uuid.uuid4().hex,

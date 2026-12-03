@@ -94,6 +94,27 @@ DATASETS: dict[str, dict] = {
         "seed": "seed_app.sql",
         "tables": ["app_users", "events"],
     },
+    "hotel": {
+        "label": "酒店入住",
+        "db": "hotel.db",
+        "schema": "schema_hotel.sql",
+        "seed": "seed_hotel.sql",
+        "tables": ["stays"],
+    },
+    "ads": {
+        "label": "广告投放",
+        "db": "ads.db",
+        "schema": "schema_ads.sql",
+        "seed": "seed_ads.sql",
+        "tables": ["contents", "daily_stats"],
+    },
+    "loan": {
+        "label": "贷款逾期",
+        "db": "loan.db",
+        "schema": "schema_loan.sql",
+        "seed": "seed_loan.sql",
+        "tables": ["loans"],
+    },
 }
 
 DEFAULT = "shop"

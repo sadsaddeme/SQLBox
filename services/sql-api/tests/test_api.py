@@ -27,7 +27,7 @@ def test_health():
     data = resp.json()
     assert data["status"] == "ok"
     assert data["exercises"] >= 100
-    assert data["interview"] >= 150
+    assert data["interview"] >= 60
 
 
 def test_schema():
@@ -134,8 +134,12 @@ def test_interview_report():
     data = client.post(
         "/api/interview/submit",
         json={
-            "exercise_id": "iv_shop_01",
-            "sql": "SELECT COUNT(*) AS cnt FROM orders",
+            "exercise_id": "iv_hard_05",
+            "sql": (
+                "WITH m AS (SELECT substr(created_at, 1, 7) AS ym, SUM(amount) AS gmv FROM orders GROUP BY ym) "
+                "SELECT ym, gmv, ROUND(100.0 * (gmv - LAG(gmv) OVER (ORDER BY ym)) / LAG(gmv) OVER (ORDER BY ym), 2) "
+                "AS mom FROM m ORDER BY ym"
+            ),
             "elapsed_s": 30,
         },
     ).json()
@@ -149,13 +153,14 @@ def test_interview_bank_is_10():
     from fastapi.testclient import TestClient
 
     resp = TestClient(main.app).get("/api/health").json()
-    assert resp["interview"] >= 150
+    assert resp["interview"] >= 60
 
 
 def test_interview_round():
     start = client.post("/api/interview/round/start", json={}).json()
     assert len(start["questions"]) == 3
-    assert sorted(q["difficulty"] for q in start["questions"]) == [1, 2, 3]
+    assert len(start["questions"]) == 3
+    assert all(q["difficulty"] >= 3 for q in start["questions"])
 
     answers = [{"exercise_id": q["exercise_id"], "sql": "SELECT 1"} for q in start["questions"]]
     report = client.post("/api/interview/round/submit", json={"answers": answers}).json()

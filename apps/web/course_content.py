@@ -45,7 +45,7 @@ SELECT 列 FROM 表 WHERE 条件;
 
 **常见坑**：条件写错不会报错，只会返回空结果——先看数据长什么样。
 """,
-        "sql": "SELECT id, amount FROM orders WHERE amount >= 300;",
+        "sql": "SELECT id, amount FROM orders WHERE amount >= 300 ORDER BY amount DESC;",
         "exercises": ["select_02", "select_03"],
     },
     {
@@ -204,7 +204,7 @@ WHERE u.city = '北京';
 
 **常见坑**：忘了写 `ON`，会变成笛卡尔积（行数爆炸）。
 """,
-        "sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '北京';",
+        "sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '北京' ORDER BY o.id;",
         "exercises": ["join_01", "join_02", "join_06"],
     },
     {
@@ -434,7 +434,7 @@ SELECT city FROM users WHERE city = '上海';
 
 **常见坑**：以为 `UNION` 是左右拼接——左右拼是 `JOIN`。
 """,
-        "sql": "SELECT city FROM users WHERE city = '北京' UNION SELECT city FROM users WHERE city = '上海';",
+        "sql": "SELECT city FROM users WHERE city = '北京' UNION SELECT city FROM users WHERE city = '上海' ORDER BY city;",
         "exercises": ["select_04"],
     },
     {
@@ -825,6 +825,81 @@ ORDER BY avg_salary DESC;
 """,
         "sql": "SELECT d.name, COUNT(*) AS headcount, ROUND(AVG(e.salary), 0) AS avg_salary FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.id, d.name ORDER BY avg_salary DESC;",
         "exercises": ["hr_04", "hr_05"],
+    },
+    {
+        "key": "s35",
+        "title": "第 35 节 · 连续问题：LAG 找上一段",
+        "summary": "连续登录、连续入住、连续下单，都是同一套写法。",
+        "dataset": "hotel",
+        "tables": ["stays"],
+        "body": """
+**连续问题的本质**：把每一行和"上一行"比。
+
+```sql
+SELECT guest, check_in, check_out,
+       LAG(check_out) OVER (PARTITION BY guest ORDER BY check_in) AS prev_out
+FROM stays;
+```
+
+- `LAG(列)` 取同一分组里的上一行；
+- 上一段离店日 = 这一段入住日 → 两段是连续的；
+- 连续登录则用"日期 - 行号"分组（gaps and islands）。
+
+**常见坑**：忘了 `PARTITION BY`，会把不同人的记录串起来。
+""",
+        "sql": "SELECT guest, check_in, check_out, LAG(check_out) OVER (PARTITION BY guest ORDER BY check_in) AS prev_out FROM stays;",
+        "exercises": ["hotel_04"],
+    },
+    {
+        "key": "s36",
+        "title": "第 36 节 · 转化率与 CTR",
+        "summary": "两个数相除，注意分子分母的口径。",
+        "dataset": "ads",
+        "tables": ["daily_stats", "contents"],
+        "body": """
+**CTR = 点击 ÷ 曝光**，先聚合再相除：
+
+```sql
+SELECT stat_date,
+       ROUND(1.0 * SUM(clicks) / SUM(impressions), 4) AS ctr
+FROM daily_stats
+GROUP BY stat_date
+ORDER BY stat_date;
+```
+
+- `1.0 *` 是为了避免整数除法（SQLite 里 `1/2 = 0`）；
+- 漏斗转化率同理：下一环节人数 ÷ 上一环节人数；
+- 口径要写清楚：按人去重，还是按次数。
+
+**常见坑**：先算每条的 CTR 再平均，和"总点击 ÷ 总曝光"结果不一样。
+""",
+        "sql": "SELECT stat_date, ROUND(1.0 * SUM(clicks) / SUM(impressions), 4) AS ctr FROM daily_stats GROUP BY stat_date ORDER BY stat_date;",
+        "exercises": ["ads_06", "ads_07"],
+    },
+    {
+        "key": "s37",
+        "title": "第 37 节 · 逾期与账期",
+        "summary": "用日期差判断逾期，用 CASE 算逾期率。",
+        "dataset": "loan",
+        "tables": ["loans"],
+        "body": """
+**逾期 = 实际还款日 > 到期日**；没还的用统计日代替：
+
+```sql
+SELECT customer, amount,
+       CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days
+FROM loans
+WHERE COALESCE(repay_date, '2024-07-31') > due_date;
+```
+
+- `COALESCE(repay_date, 统计日)` 处理"还没还"；
+- 逾期率 = 逾期笔数 ÷ 总笔数；
+- 账期分析还能算：平均逾期天数、逾期金额分布。
+
+**常见坑**：直接比较字符串日期，格式不一致时会算错。
+""",
+        "sql": "SELECT customer, amount, due_date, repay_date, CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days FROM loans WHERE COALESCE(repay_date, '2024-07-31') > due_date ORDER BY overdue_days DESC;",
+        "exercises": ["loan_10", "loan_11"],
     },
 ]
 
