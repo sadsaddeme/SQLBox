@@ -15,6 +15,8 @@ from pathlib import Path
 
 import sqlparse
 
+from datasets import DEFAULT, db_path
+
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DB_PATH = DATA_DIR / "sqlbox.db"
 
@@ -81,12 +83,12 @@ def validate_sql(sql: str) -> str:
     return statements[0].strip().rstrip(";")
 
 
-def run_sql(sql: str) -> dict:
+def run_sql(sql: str, dataset: str = DEFAULT) -> dict:
     """执行一条只读查询。成功返回结果字典，失败抛 SandboxError。"""
     statement = validate_sql(sql)
     started = time.monotonic()
 
-    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{db_path(dataset)}?mode=ro", uri=True)
     try:
         conn.execute("PRAGMA query_only=ON")
         try:
@@ -123,11 +125,11 @@ def run_sql(sql: str) -> dict:
         conn.close()
 
 
-def explain(sql: str) -> list[str] | None:
+def explain(sql: str, dataset: str = DEFAULT) -> list[str] | None:
     """执行计划（只用于效率评分）。失败返回 None。"""
     try:
         statement = validate_sql(sql)
-        conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"file:{db_path(dataset)}?mode=ro", uri=True)
         try:
             conn.execute("PRAGMA query_only=ON")
             rows = conn.execute(f"EXPLAIN QUERY PLAN {statement}").fetchall()
@@ -138,9 +140,9 @@ def explain(sql: str) -> list[str] | None:
         return None
 
 
-def schema_summary() -> str:
+def schema_summary(dataset: str = DEFAULT) -> str:
     """给前端与提示词用的表结构文本。"""
-    conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"file:{db_path(dataset)}?mode=ro", uri=True)
     try:
         lines: list[str] = []
         tables = [r[0] for r in conn.execute(

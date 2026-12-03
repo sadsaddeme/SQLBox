@@ -45,7 +45,7 @@ def load(force: bool = False) -> list[dict]:
     expected: dict[str, dict] = {}
     for question in bank:
         try:
-            result = sandbox.run_sql(question["reference_sql"])
+            result = sandbox.run_sql(question["reference_sql"], question.get("dataset", "shop"))
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(f"{question['id']}: 参考 SQL 执行失败 -> {exc}") from exc
         if result["row_count"] == 0:
@@ -111,15 +111,24 @@ def start_round(size: int = 3) -> dict:
                 "question": q["question"],
                 "topic": q["topic"],
                 "difficulty": q["difficulty"],
+                "dataset": q.get("dataset", "shop"),
+                "dataset_label": _dataset_label(q.get("dataset", "shop")),
+                "schema": sandbox.schema_summary(q.get("dataset", "shop")),
             }
             for q in picked
         ],
-        "schema": sandbox.schema_summary(),
+        "schema": sandbox.schema_summary(picked[0].get("dataset", "shop")) if picked else "",
         "time_limit_s": 30 * 60,
         "started_at": time.time(),
         "total_score": 100 * len(picked),
         "pass_score": PASS_SCORE,
     }
+
+
+def _dataset_label(dataset: str) -> str:
+    from datasets import label
+
+    return label(dataset)
 
 
 def grade_round(answers: list[dict]) -> dict:
@@ -136,8 +145,8 @@ def grade_round(answers: list[dict]) -> dict:
     }
 
 
-def _score_efficiency(sql: str) -> tuple[int, str]:
-    plan = sandbox.explain(sql)
+def _score_efficiency(sql: str, dataset: str = "shop") -> tuple[int, str]:
+    plan = sandbox.explain(sql, dataset)
     if plan is None:
         return 12, "无法读取执行计划，按保守分计算。"
     joined = " ".join(plan).upper()
@@ -190,8 +199,9 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
     else:
         question = get(question_id)
         expected = _expected[question_id]
+    dataset = question.get("dataset", "shop")
     try:
-        result = sandbox.run_sql(sql)
+        result = sandbox.run_sql(sql, dataset)
     except SandboxError as exc:
         return {
             "ok": False,
@@ -210,7 +220,7 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
     )
 
     correctness = 40 if cmp_result["match"] else 0
-    efficiency, eff_note = _score_efficiency(sql)
+    efficiency, eff_note = _score_efficiency(sql, dataset)
     expression, expr_note = _score_expression(sql)
     edge, edge_note = _score_edge(sql)
     if not cmp_result["match"]:

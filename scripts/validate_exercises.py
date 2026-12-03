@@ -25,7 +25,12 @@ MIN_PER_TOPIC = {
     "CTE 与集合": 8,
     "综合案例": 10,
 }
-TOTAL = 100
+TOTAL = 200
+DATASET_MIN = {
+    "shop": 100, "school": 15, "hr": 15,
+    "movie": 10, "hospital": 10, "logistics": 10, "library": 10,
+    "bank": 10, "flights": 10, "restaurant": 10,
+}
 
 
 def shape(sql: str) -> str:
@@ -51,12 +56,17 @@ def main() -> int:
         if dist.get(topic, 0) < want:
             problems.append(f"分布不足：{topic} 至少 {want}，实际 {dist.get(topic, 0)}")
 
-    shapes = Counter(shape(e["reference_sql"]) for e in exercises)
+    per_dataset = Counter(e.get("dataset", "shop") for e in exercises)
+    for ds, want in DATASET_MIN.items():
+        if per_dataset.get(ds, 0) < want:
+            problems.append(f"数据集 {ds} 至少 {want} 题，实际 {per_dataset.get(ds, 0)}")
+
+    shapes = Counter((e.get("dataset", "shop"), shape(e["reference_sql"])) for e in exercises)
     duplicated = [(s, n) for s, n in shapes.items() if n > 1]
     if duplicated:
-        problems.append(f"有 {len(duplicated)} 组同结构重复题，例如：{duplicated[0][0][:60]}")
+        problems.append(f"有 {len(duplicated)} 组同结构重复题，例如：{duplicated[0][0][1][:60]}")
 
-    print(f"{'id':10s} {'topic':18s} {'diff':4s} {'rows':5s} {'cols':4s} {'ms':5s}  ok")
+    print(f"{'id':10s} {'dataset':8s} {'topic':18s} {'diff':4s} {'rows':5s}  ok")
     for e in exercises:
         eid = e["id"]
         if len(e.get("hints", [])) != 3:
@@ -64,8 +74,8 @@ def main() -> int:
         if e.get("order_matters") and "order by" not in e["reference_sql"].lower():
             problems.append(f"{eid}: 声明了顺序敏感但 SQL 没有 ORDER BY")
         try:
-            first = run_sql(e["reference_sql"])
-            second = run_sql(e["reference_sql"])
+            first = run_sql(e["reference_sql"], e.get("dataset", "shop"))
+            second = run_sql(e["reference_sql"], e.get("dataset", "shop"))
         except Exception as exc:  # noqa: BLE001
             problems.append(f"{eid}: 执行失败 -> {exc}")
             print(f"{eid:10s} {'FAILED':18s}")
@@ -79,8 +89,8 @@ def main() -> int:
         if first["elapsed_ms"] > 3000:
             problems.append(f"{eid}: 超过 3 秒")
         print(
-            f"{eid:10s} {e['topic']:18s} {e['difficulty']:^4d} {first['row_count']:^5d} "
-            f"{len(first['columns']):^4d} {first['elapsed_ms']:^5d}  {'ok' if not problems else ''}"
+            f"{eid:10s} {e.get('dataset', 'shop'):8s} {e['topic']:18s} "
+            f"{e['difficulty']:^4d} {first['row_count']:^5d}  ok"
         )
 
     # ---- 面试题库 ----
@@ -93,7 +103,7 @@ def main() -> int:
         problems.append(f"面试题难度档不全：{sorted(levels)}")
     for q in ivs:
         try:
-            r = run_sql(q["reference_sql"])
+            r = run_sql(q["reference_sql"], q.get("dataset", "shop"))
         except Exception as exc:  # noqa: BLE001
             problems.append(f"{q['id']}: 面试题执行失败 -> {exc}")
             continue

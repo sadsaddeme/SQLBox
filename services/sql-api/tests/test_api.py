@@ -134,11 +134,8 @@ def test_interview_report():
     data = client.post(
         "/api/interview/submit",
         json={
-            "exercise_id": "iv_05",
-            "sql": (
-                "SELECT ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4) "
-                "AS repeat_rate FROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id)"
-            ),
+            "exercise_id": "iv_shop_01",
+            "sql": "SELECT COUNT(*) AS cnt FROM orders",
             "elapsed_s": 30,
         },
     ).json()
@@ -189,3 +186,20 @@ def test_favorite_toggle():
     client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"})
     favs_after = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
     assert "join_02" not in favs_after
+
+def test_multi_dataset_and_agent_trace():
+    health = client.get("/api/health").json()
+    assert len(health["datasets"]) >= 10
+    data = client.post("/api/run_sql", json={"sql": "SELECT COUNT(*) FROM scores", "dataset": "school"}).json()
+    assert data["ok"] and data["rows"][0][0] > 0
+
+    ex = client.get("/api/exercises/sch_01").json()
+    assert ex["dataset"] == "school"
+
+    trace = client.post(
+        "/api/agent/trace",
+        json={"goal": "看看错哪了", "exercise_id": "join_03", "sql": "SELECT 1"},
+    ).json()
+    assert trace["ok"] is True
+    assert trace["steps"] >= 2
+    assert trace["planner"] in ("rule", "llm")

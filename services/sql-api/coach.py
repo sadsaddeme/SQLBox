@@ -83,6 +83,7 @@ def start(session_id: str | None = None, exercise_id: str | None = None) -> dict
         question=ex.question,
         topic=ex.topic,
         difficulty=ex.difficulty,
+        dataset=ex.dataset,
         schema=exercises.public(ex.id)["schema"],
         message="读题，然后在下面写 SQL。卡住了可以点『要提示』。",
     )
@@ -117,7 +118,7 @@ def submit(session_id: str, sql: str) -> dict:
     ex = exercises.get(session.exercise_id)
 
     try:
-        result = sandbox.run_sql(sql)
+        result = sandbox.run_sql(sql, ex.dataset)
     except SandboxError as exc:
         session.attempts += 1
         session.hint_level = min(session.attempts, MAX_ATTEMPTS)

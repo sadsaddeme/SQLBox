@@ -770,6 +770,62 @@ ORDER BY ym;
         "sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS orders, SUM(amount) AS gmv, COUNT(DISTINCT user_id) AS buyers FROM orders GROUP BY ym ORDER BY ym;",
         "exercises": ["mix_01"],
     },
+    {
+        "key": "s33",
+        "title": "第 33 节 · 换一套数据：学生成绩分析",
+        "summary": "同样的 SQL，换到学校业务库。",
+        "dataset": "school",
+        "tables": ["students", "scores"],
+        "body": """
+**换库不换思路**：表名和字段变了，写法完全一样。
+
+```sql
+SELECT st.class,
+       ROUND(AVG(s.score), 1) AS avg_score
+FROM students st
+JOIN scores s ON s.student_id = st.id
+GROUP BY st.class
+ORDER BY avg_score DESC;
+```
+
+- 学生表：`students(id, name, class, gender, age)`；
+- 成绩表：`scores(student_id, course_id, score, exam_date)`；
+- 课程表：`courses(id, name, teacher, credit)`。
+
+**练习重点**：先看清“一行代表什么”，再选分组字段。
+
+**想一想**：如果要按课程而不是班级统计，SQL 要改哪几个词？
+""",
+        "sql": "SELECT st.class, ROUND(AVG(s.score), 1) AS avg_score FROM students st JOIN scores s ON s.student_id = st.id GROUP BY st.class ORDER BY avg_score DESC;",
+        "exercises": ["sch_05", "sch_06"],
+    },
+    {
+        "key": "s34",
+        "title": "第 34 节 · 换一套数据：部门薪资分析",
+        "summary": "HR 场景下的分组、占比与排名。",
+        "dataset": "hr",
+        "tables": ["departments", "employees"],
+        "body": """
+```sql
+SELECT d.name,
+       COUNT(*) AS headcount,
+       ROUND(AVG(e.salary), 0) AS avg_salary
+FROM employees e
+JOIN departments d ON d.id = e.dept_id
+GROUP BY d.id, d.name
+ORDER BY avg_salary DESC;
+```
+
+- 部门表：`departments(id, name, city, budget)`；
+- 员工表：`employees(id, name, dept_id, salary, hire_date)`。
+
+**常见追问**：哪个部门人均最高？某部门里谁高于本部门平均？哪个城市薪资总额最高？
+
+这些在练习里都有对应题（`hr_*`），换库练一遍，比背语法有用。
+""",
+        "sql": "SELECT d.name, COUNT(*) AS headcount, ROUND(AVG(e.salary), 0) AS avg_salary FROM employees e JOIN departments d ON d.id = e.dept_id GROUP BY d.id, d.name ORDER BY avg_salary DESC;",
+        "exercises": ["hr_04", "hr_05"],
+    },
 ]
 
 

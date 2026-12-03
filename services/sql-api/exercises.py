@@ -22,6 +22,7 @@ class Exercise:
     reference_sql: str
     hints: list[str]
     order_matters: bool
+    dataset: str = "shop"
 
 
 _exercises: list[Exercise] = []
@@ -50,6 +51,7 @@ def load(force: bool = False) -> list[Exercise]:
                 reference_sql=item["reference_sql"].strip(),
                 hints=hints,
                 order_matters=bool(item.get("order_matters", False)),
+                dataset=item.get("dataset", "shop"),
             )
         )
 
@@ -59,7 +61,7 @@ def load(force: bool = False) -> list[Exercise]:
     expected: dict[str, dict] = {}
     for ex in exercises:
         try:
-            result = run_sql(ex.reference_sql)
+            result = run_sql(ex.reference_sql, ex.dataset)
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(f"{ex.id}: reference_sql 执行失败 -> {exc}") from exc
         if result["row_count"] == 0:
@@ -98,7 +100,8 @@ def public(exercise_id: str) -> dict:
         "question": ex.question,
         "hints": ex.hints,
         "order_matters": ex.order_matters,
-        "schema": schema_summary(),
+        "dataset": ex.dataset,
+        "schema": schema_summary(ex.dataset),
     }
 
 
@@ -107,6 +110,7 @@ def solution(exercise_id: str) -> dict:
     exp = expected(exercise_id)
     return {
         "id": ex.id,
+        "dataset": ex.dataset,
         "reference_sql": ex.reference_sql,
         "columns": exp["columns"],
         "rows": exp["rows"],

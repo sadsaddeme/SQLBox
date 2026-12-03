@@ -25,6 +25,7 @@ defaults = {
     "exercise_data": None,
     "last_result": None,
     "last_hint": None,
+    "last_sql": "",
     "solution": None,
     "solved": [],
     "messages": [],
@@ -96,20 +97,22 @@ def sidebar() -> None:
 # ---------------- 课程 ----------------
 
 
-def _preview() -> dict:
-    if "preview" not in st.session_state:
+def _preview(dataset: str = "shop") -> dict:
+    cache = st.session_state.setdefault("preview_cache", {})
+    if dataset not in cache:
         try:
-            st.session_state.preview = api.preview(5)["tables"]
+            cache[dataset] = api.preview(5, dataset)["tables"]
         except api.ApiError:
-            st.session_state.preview = {}
-    return st.session_state.preview
+            cache[dataset] = {}
+    return cache[dataset]
 
 
-def _course_result(sql: str) -> dict:
+def _course_result(sql: str, dataset: str = "shop") -> dict:
     cache = st.session_state.setdefault("course_results", {})
-    if sql not in cache:
-        cache[sql] = api.run_sql(sql)
-    return cache[sql]
+    key = f"{dataset}:{sql}"
+    if key not in cache:
+        cache[key] = api.run_sql(sql, dataset)
+    return cache[key]
 
 
 def page_course() -> None:
@@ -127,36 +130,31 @@ def page_course() -> None:
         key="course_index",
     )
     section = sections[current]
+    dataset = section.get("dataset", "shop")
+    dataset_label = {"shop": "电商订单", "school": "学生成绩", "hr": "部门薪资"}.get(dataset, dataset)
 
-    left, right = st.columns([1, 2], gap="large")
+    top = st.columns([1, 1, 4, 2])
+    if top[0].button("← 上一节", use_container_width=True, disabled=current == 0):
+        st.session_state["_course_target"] = current - 1
+        st.rerun()
+    if top[1].button("下一节 →", use_container_width=True, disabled=current == len(sections) - 1):
+        st.session_state["_course_target"] = current + 1
+        st.rerun()
+    top[2].markdown(f"##### {section['title']} · {section['summary']}")
+    top[3].caption(f"数据集：{dataset_label}")
+
+    st.markdown(section["body"])
+
+    left, right = st.columns([1, 1], gap="large")
     with left:
-        st.markdown(f"#### {section['title']}")
-        st.caption(section["summary"])
-        nav = st.columns(2)
-        if nav[0].button("← 上一节", use_container_width=True, disabled=current == 0):
-            st.session_state["_course_target"] = current - 1
-            st.rerun()
-        if nav[1].button("下一节 →", use_container_width=True, disabled=current == len(sections) - 1):
-            st.session_state["_course_target"] = current + 1
-            st.rerun()
-
-        st.markdown("---")
-        st.markdown("#### 去练一练")
-        for ex_id in section["exercises"]:
-            if st.button(f"去做 {ex_id}", key=f"go_{ex_id}", use_container_width=True):
-                jump("练习", ex_id)
-
-    with right:
-        st.markdown(section["body"])
-
         st.markdown("#### ① 原始表")
-        preview = _preview()
+        preview = _preview(dataset)
         tabs = st.tabs(section["tables"])
         for tab, table in zip(tabs, section["tables"]):
             with tab:
                 if table in preview:
                     st.dataframe(
-                        pd.DataFrame(preview[table]["rows"], columns=preview[table]["columns"]),
+                        pd.DataFrame(preview[table]["rows"], columns=preview[table]["columns"]).fillna("—"),
                         hide_index=True,
                         height=220,
                     )
@@ -164,11 +162,12 @@ def page_course() -> None:
                 else:
                     st.caption("数据未加载")
 
+    with right:
         st.markdown("#### ② 示例 SQL")
         st.code(section["sql"], language="sql")
 
         st.markdown("#### ③ 运行结果")
-        result = _course_result(section["sql"])
+        result = _course_result(section["sql"], dataset)
         if result.get("ok"):
             st.dataframe(
                 pd.DataFrame(result["rows"], columns=result["columns"]),
@@ -179,24 +178,30 @@ def page_course() -> None:
         else:
             st.error((result.get("error") or {}).get("message", "执行失败"))
 
-        st.markdown("#### ④ 问这一节")
-        chats = st.session_state.course_chats.setdefault(section["key"], [])
-        for item in chats[-4:]:
-            who = "你" if item["role"] == "user" else "教练"
-            st.markdown(f"**{who}**：{item['content']}")
-        with st.form(key=f"ask_course_{section['key']}", clear_on_submit=True):
-            question = st.text_input(
-                "这一节哪里不懂？",
-                label_visibility="collapsed",
-                placeholder="比如：为什么这里要 GROUP BY？",
-            )
-            asked = st.form_submit_button("发送")
-        if asked and question.strip():
-            context = f"{section['title']}\n{section['body'][:300]}\n示例 SQL：{section['sql']}"
-            reply = api.agent_chat(st.session_state.session_id, question, context=context)
-            chats.append({"role": "user", "content": question})
-            chats.append({"role": "assistant", "content": reply.get("reply", "")})
-            st.rerun()
+    st.markdown("#### ④ 问这一节")
+    chats = st.session_state.course_chats.setdefault(section["key"], [])
+    for item in chats[-4:]:
+        who = "你" if item["role"] == "user" else "教练"
+        st.markdown(f"**{who}**：{item['content']}")
+    with st.form(key=f"ask_course_{section['key']}", clear_on_submit=True):
+        question = st.text_input(
+            "这一节哪里不懂？",
+            label_visibility="collapsed",
+            placeholder="比如：为什么这里要 GROUP BY？",
+        )
+        asked = st.form_submit_button("发送")
+    if asked and question.strip():
+        context = f"{section['title']}\n{section['body'][:300]}\n示例 SQL：{section['sql']}"
+        reply = api.agent_chat(st.session_state.session_id, question, context=context)
+        chats.append({"role": "user", "content": question})
+        chats.append({"role": "assistant", "content": reply.get("reply", "")})
+        st.rerun()
+
+    st.markdown("#### 去练一练")
+    ex_cols = st.columns(min(4, max(1, len(section["exercises"]))))
+    for col, ex_id in zip(ex_cols, section["exercises"]):
+        if col.button(f"去做 {ex_id}", key=f"go_{ex_id}", use_container_width=True):
+            jump("练习", ex_id)
 
 
 # ---------------- 练习 ----------------
@@ -288,10 +293,36 @@ def page_practice() -> None:
         st.info(f"💡 {data['hints'][data['hint_level'] - 1]}")
 
     meta = st.session_state.get("exercise_meta", {})
-    topics = ["全部"] + list(dict.fromkeys(meta[i]["topic"] for i in ids if i in meta))
-    f_topic, f_item = st.columns([1, 2])
+    dataset = data.get("dataset", meta.get(exercise_id, {}).get("dataset", "shop"))
+    datasets = st.session_state.get("api_info", {}).get("datasets") or [{"key": "shop", "label": "电商订单"}]
+    ds_labels = {item["key"]: item["label"] for item in datasets}
+    ds_keys = [item["key"] for item in datasets]
+    ds_index = ds_keys.index(dataset) if dataset in ds_keys else 0
+
+    f_ds, f_topic, f_item = st.columns([1, 1, 2])
+    picked_ds = f_ds.selectbox(
+        "数据集",
+        ds_keys,
+        index=ds_index,
+        format_func=lambda k: ds_labels.get(k, k),
+        key=f"ds_filter_{exercise_id}",
+        label_visibility="collapsed",
+    )
+    if picked_ds != dataset:
+        first = next((i for i in ids if meta.get(i, {}).get("dataset") == picked_ds), None)
+        if first:
+            jump("练习", first)
+
+    topics = ["全部"] + list(
+        dict.fromkeys(meta[i]["topic"] for i in ids if i in meta and meta[i].get("dataset") == dataset)
+    )
     topic = f_topic.selectbox("类型", topics, key="topic_filter", label_visibility="collapsed")
-    pool = [i for i in ids if topic == "全部" or meta.get(i, {}).get("topic") == topic]
+    pool = [
+        i
+        for i in ids
+        if meta.get(i, {}).get("dataset") == dataset
+        and (topic == "全部" or meta.get(i, {}).get("topic") == topic)
+    ]
     choice = f_item.selectbox(
         "题目",
         pool,
@@ -311,8 +342,8 @@ def page_practice() -> None:
 
     left, right = st.columns(2, gap="large")
     with left:
-        st.markdown("#### 📊 数据预览（各表前 5 行）")
-        preview = _preview()
+        st.markdown(f"#### 📊 数据预览 · {ds_labels.get(dataset, dataset)}")
+        preview = _preview(dataset)
         if preview:
             tabs = st.tabs(list(preview.keys()))
             for tab, name in zip(tabs, preview.keys()):
@@ -341,6 +372,7 @@ def page_practice() -> None:
         else:
             result = api.agent_submit(st.session_state.session_id, sql, uid)
             st.session_state.last_result = result
+            st.session_state.last_sql = sql
             if st.session_state.exercise_data:
                 st.session_state.exercise_data.update(
                     {
@@ -402,6 +434,29 @@ def page_practice() -> None:
             chats.append({"role": "user", "content": "我错在哪？"})
             chats.append({"role": "assistant", "content": reply.get("reply", "")})
             st.rerun()
+
+        if st.button("🧭 看 Agent 怎么想的（工具调用轨迹）", key=f"trace_{exercise_id}", use_container_width=True):
+            try:
+                trace_result = api.agent_trace(
+                    goal="帮我定位这道题的错误并给下一步建议",
+                    exercise_id=exercise_id,
+                    sql=st.session_state.get("last_sql") or None,
+                    dataset=data.get("dataset", "shop"),
+                )
+                st.session_state[f"trace_{exercise_id}"] = trace_result
+            except api.ApiError as exc:
+                st.warning(str(exc))
+
+        trace_result = st.session_state.get(f"trace_{exercise_id}")
+        if trace_result:
+            st.caption(f"规划器：{trace_result.get('planner')} · {trace_result.get('steps')} 步")
+            st.success(trace_result.get("answer", ""))
+            st.dataframe(
+                pd.DataFrame(trace_result.get("trace", [])),
+                use_container_width=True,
+                hide_index=True,
+                height=200,
+            )
 
         with st.form(key=f"ask_form_{exercise_id}", clear_on_submit=True):
             question = st.text_input(
@@ -544,6 +599,7 @@ def page_interview() -> None:
                 )
                 for tab, question in zip(tabs, questions):
                     with tab:
+                        st.caption(f"{question.get('dataset_label', '')} · {question.get('topic', '')}")
                         st.markdown(f"**{question['question']}**")
                         st.text_area(
                             "你的 SQL",
@@ -551,9 +607,8 @@ def page_interview() -> None:
                             key=f"iv_{question['exercise_id']}",
                             placeholder="SELECT ...",
                         )
-                        st.caption(f"{question['topic']} · 表结构见下方")
-                with st.expander("📋 表结构"):
-                    st.code(data.get("schema", ""), language="text")
+                        with st.expander("📋 表结构"):
+                            st.code(question.get("schema", data.get("schema", "")), language="text")
                 submitted = st.form_submit_button("提交全部并评分", type="primary")
 
             if submitted:

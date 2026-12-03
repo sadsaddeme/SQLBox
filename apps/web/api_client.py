@@ -42,8 +42,8 @@ def schema() -> dict:
     return get("/api/schema")
 
 
-def preview(limit: int = 5) -> dict:
-    return get(f"/api/preview?limit={limit}")
+def preview(limit: int = 5, dataset: str = "shop") -> dict:
+    return get(f"/api/preview?limit={limit}&dataset={dataset}")
 
 
 def exercises() -> dict:
@@ -58,8 +58,8 @@ def solution(exercise_id: str) -> dict:
     return get(f"/api/exercises/{exercise_id}/solution")
 
 
-def run_sql(sql: str) -> dict:
-    return post("/api/run_sql", {"sql": sql})
+def run_sql(sql: str, dataset: str = "shop") -> dict:
+    return post("/api/run_sql", {"sql": sql, "dataset": dataset})
 
 
 def agent_start(session_id: str, exercise_id: str) -> dict:
@@ -82,6 +82,13 @@ def agent_chat(session_id: str, message: str, context: str | None = None) -> dic
     if context:
         payload["context"] = context
     return post("/api/agent/chat", payload)
+
+
+def agent_trace(goal: str, exercise_id: str, sql: str | None = None, dataset: str = "shop") -> dict:
+    payload: dict = {"goal": goal, "exercise_id": exercise_id, "dataset": dataset}
+    if sql:
+        payload["sql"] = sql
+    return post("/api/agent/trace", payload)
 
 
 def favorite_toggle(user_id: str, exercise_id: str) -> dict:

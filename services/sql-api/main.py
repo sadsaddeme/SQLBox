@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 import coach
 import comparator
+import agent_core
 import exercises
 import interview
 import llm
@@ -39,6 +40,7 @@ class ExecuteIn(BaseModel):
 
 class RunSqlIn(BaseModel):
     sql: str = Field(min_length=1, max_length=4000)
+    dataset: str = "shop"
 
 
 class AgentStartIn(BaseModel):
@@ -87,36 +89,44 @@ class RoundSubmitIn(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict:
+    from datasets import DATASETS
+
     return {
         "status": "ok",
         "exercises": len(_EXERCISES),
         "interview": len(_INTERVIEW),
+        "datasets": [{"key": k, "label": v["label"]} for k, v in DATASETS.items()],
         "llm": "configured" if llm.enabled() else "absent",
         "db": sandbox.DB_PATH.name,
     }
 
 
 @app.get("/api/schema")
-def schema() -> dict:
-    return {"summary": sandbox.schema_summary()}
+def schema(dataset: str = "shop") -> dict:
+    return {"summary": sandbox.schema_summary(dataset), "dataset": dataset}
 
 
 @app.get("/api/preview")
-def preview(limit: int = 5) -> dict:
+def preview(limit: int = 5, dataset: str = "shop") -> dict:
     """各表前 N 行，给课程和练习页展示「原表」。"""
+    from datasets import tables
+
     limit = max(1, min(limit, 20))
     out: dict[str, dict] = {}
-    for table in ("users", "orders", "products", "order_items"):
-        result = sandbox.run_sql(f"SELECT * FROM {table} LIMIT {limit}")
+    for table in tables(dataset):
+        result = sandbox.run_sql(f"SELECT * FROM {table} LIMIT {limit}", dataset)
         out[table] = {"columns": result["columns"], "rows": result["rows"]}
-    return {"tables": out}
+    return {"tables": out, "dataset": dataset}
 
 
 @app.get("/api/exercises")
 def list_exercises() -> dict:
     return {
         "total": len(_EXERCISES),
-        "items": [{"id": e.id, "topic": e.topic, "difficulty": e.difficulty} for e in _EXERCISES],
+        "items": [
+            {"id": e.id, "topic": e.topic, "difficulty": e.difficulty, "dataset": e.dataset}
+            for e in _EXERCISES
+        ],
     }
 
 
@@ -142,8 +152,7 @@ def get_solution(exercise_id: str) -> dict:
 @app.post("/api/run_sql")
 def run_sql(body: RunSqlIn) -> dict:
     try:
-        result = sandbox.run_sql(body.sql)
-        return result
+        return sandbox.run_sql(body.sql, body.dataset)
     except SandboxError as exc:
         return {"ok": False, "error": {"type": exc.type, "message": exc.message, "hint": exc.hint}}
 
@@ -155,7 +164,7 @@ def execute(body: ExecuteIn) -> dict:
     except KeyError:
         return {"ok": False, "error": {"type": "not_found", "message": "没有这道题"}}
     try:
-        result = sandbox.run_sql(body.sql)
+        result = sandbox.run_sql(body.sql, ex.dataset)
     except SandboxError as exc:
         return {"ok": False, "error": {"type": exc.type, "message": exc.message, "hint": exc.hint}}
 
@@ -194,6 +203,31 @@ def agent_hint(body: SessionIn) -> dict:
 @app.post("/api/agent/chat")
 def agent_chat(body: ChatIn) -> dict:
     return coach.chat(body.session_id, body.message, body.context)
+
+
+# ---------- Agent 运行时（工具调用轨迹） ----------
+
+
+class AgentTraceIn(BaseModel):
+    goal: str = Field(min_length=1, max_length=500)
+    exercise_id: str
+    sql: str | None = Field(default=None, max_length=4000)
+    dataset: str = "shop"
+
+
+@app.post("/api/agent/trace")
+def agent_trace(body: AgentTraceIn) -> dict:
+    return agent_core.run(
+        goal=body.goal,
+        exercise_id=body.exercise_id,
+        sql=body.sql,
+        dataset=body.dataset,
+    )
+
+
+@app.get("/api/agent/tools")
+def agent_tools() -> dict:
+    return {"tools": agent_core.tool_schemas()}
 
 
 # ---------- 收藏夹 / 错题集 ----------
