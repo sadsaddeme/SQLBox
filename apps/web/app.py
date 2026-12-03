@@ -663,6 +663,8 @@ def page_interview() -> None:
         if actions[0].button("开始面试（3 道困难题）", type="primary", use_container_width=True):
             st.session_state.iv_data = api.interview_round_start()
             st.session_state.iv_started_at = time.time()
+            for key in [k for k in st.session_state if k.startswith("saved_")]:
+                del st.session_state[key]
             st.session_state.iv_phase = "running"
             st.rerun()
         if actions[1].button("🤖 按我的错题生成一道", use_container_width=True):
@@ -688,41 +690,48 @@ def page_interview() -> None:
                 st.rerun()
 
             questions = data["questions"]
-            with st.form("round_form"):
-                tabs = st.tabs(
-                    [f"第 {i + 1} 题 · {'★' * q['difficulty']}" for i, q in enumerate(questions)]
-                )
-                for tab, question in zip(tabs, questions):
-                    with tab:
-                        st.caption(f"{question.get('dataset_label', '')} · {question.get('topic', '')}")
-                        st.markdown(f"**{question['question']}**")
-                        st.text_area(
-                            "你的 SQL",
-                            height=200,
-                            key=f"iv_{question['exercise_id']}",
-                            placeholder="SELECT ...",
-                        )
-                        with st.expander("📋 表结构"):
-                            st.code(question.get("schema", data.get("schema", "")), language="text")
-                submitted = st.form_submit_button("提交全部并评分", type="primary")
-
-            if submitted:
-                answers = [
-                    {
-                        "exercise_id": question["exercise_id"],
-                        "sql": st.session_state.get(f"iv_{question['exercise_id']}", ""),
-                        "elapsed_s": time.time() - st.session_state.iv_started_at,
-                    }
-                    for question in questions
-                ]
-                if all(not a["sql"].strip() for a in answers):
-                    st.warning("至少写一题再提交；空着的题会按 0 分计。")
-                else:
-                    st.session_state.iv_report = api.interview_round_submit(
-                        answers, st.session_state.get("user_id")
+            tabs = st.tabs(
+                [f"第 {i + 1} 题 · {'★' * q['difficulty']}" for i, q in enumerate(questions)]
+            )
+            for idx, (tab, question) in enumerate(zip(tabs, questions), start=1):
+                qid = question["exercise_id"]
+                with tab:
+                    st.caption(f"{question.get('dataset_label', '')} · {question.get('topic', '')}")
+                    st.markdown(f"**{question['question']}**")
+                    st.text_area(
+                        "你的 SQL",
+                        height=200,
+                        key=f"iv_{qid}",
+                        placeholder="SELECT ...",
                     )
-                    st.session_state.iv_phase = "done"
-                    st.rerun()
+                    with st.expander("📋 表结构"):
+                        st.code(question.get("schema", data.get("schema", "")), language="text")
+
+                    save_col, hint_col = st.columns([1, 2])
+                    if save_col.button("保存本题", key=f"save_{qid}", use_container_width=True):
+                        st.session_state[f"saved_{qid}"] = True
+                    if st.session_state.get(f"saved_{qid}"):
+                        hint_col.caption("已保存（交卷前不显示答题情况）")
+
+                    if idx == len(questions):
+                        st.divider()
+                        if st.button("提交全部并评分", type="primary", key="submit_all"):
+                            answers = [
+                                {
+                                    "exercise_id": q["exercise_id"],
+                                    "sql": st.session_state.get(f"iv_{q['exercise_id']}", ""),
+                                    "elapsed_s": time.time() - st.session_state.iv_started_at,
+                                }
+                                for q in questions
+                            ]
+                            if all(not a["sql"].strip() for a in answers):
+                                st.warning("至少写一题再交卷；空着的题会按 0 分计。")
+                            else:
+                                st.session_state.iv_report = api.interview_round_submit(
+                                    answers, st.session_state.get("user_id")
+                                )
+                                st.session_state.iv_phase = "done"
+                                st.rerun()
             return
 
         # 单题（AI 生成）
