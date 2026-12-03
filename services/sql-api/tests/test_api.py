@@ -184,13 +184,20 @@ def test_wrong_collection_auto_add_and_clear():
 
 def test_favorite_toggle():
     user = "pytest-fav"
-    client.post("/api/user/wrong/clear", json={"user_id": user, "exercise_id": "join_02"})
+
+    def ids() -> set[str]:
+        items = client.get("/api/user/favorites", params={"user_id": user}).json()["items"]
+        return {i["exercise_id"] for i in items}
+
+    before = ids()
     first = client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"}).json()
-    favs = [i["exercise_id"] for i in client.get("/api/user/favorites", params={"user_id": user}).json()["items"]]
-    assert first["favorited"] is ("join_02" in favs)
+    after_first = ids()
+    assert (first["favorited"] is True and "join_02" in after_first) or (
+        first["favorited"] is False and "join_02" not in after_first
+    )
     client.post("/api/user/favorite", json={"user_id": user, "exercise_id": "join_02"})
-    favs_after = [i["exercise_id"] for i in client.get("/api/user/favorites", params={"user_id": user}).json()["items"]]
-    assert "join_02" not in favs_after
+    assert ids() == before
+
 
 def test_multi_dataset_and_agent_trace():
     health = client.get("/api/health").json()
