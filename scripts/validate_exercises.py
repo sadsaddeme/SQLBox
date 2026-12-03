@@ -25,9 +25,9 @@ MIN_PER_TOPIC = {
     "CTE 与集合": 8,
     "综合案例": 10,
 }
-TOTAL = 226
+TOTAL = 190
 DATASET_MIN = {
-    "shop": 90, "school": 15, "hr": 15,
+    "shop": 50, "school": 15, "hr": 15,
     "movie": 8, "hospital": 8, "logistics": 8, "library": 8,
     "bank": 8, "flights": 8, "restaurant": 8, "music": 8, "app": 8,
     "hotel": 4, "ads": 4, "loan": 4,

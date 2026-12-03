@@ -111,8 +111,9 @@ def interview_start(exercise_id: str | None = None) -> dict:
     return post("/api/interview/start", {"exercise_id": exercise_id})
 
 
-def interview_generate() -> dict:
-    return post("/api/interview/generate", {})
+def interview_generate(user_id: str | None = None) -> dict:
+    payload = {"user_id": user_id} if user_id else {}
+    return post("/api/interview/generate", payload)
 
 
 def interview_round_start() -> dict:

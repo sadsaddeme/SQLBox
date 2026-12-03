@@ -84,6 +84,10 @@ class RoundSubmitIn(BaseModel):
     answers: list[AnswerIn] = Field(min_length=1, max_length=5)
 
 
+class GenerateIn(BaseModel):
+    user_id: str | None = None
+
+
 # ---------- 基础 ----------
 
 
@@ -269,11 +273,12 @@ def interview_start(body: InterviewStartIn) -> dict:
 
 
 @app.post("/api/interview/generate")
-def interview_generate() -> dict:
-    """出题 agent：按当前数据现场生成一道题，校验通过才返回。"""
+def interview_generate(body: "GenerateIn | None" = None) -> dict:
+    """出题 agent：优先按用户错题/收藏生成同考点变式。"""
     import time
 
-    item = question_agent.generate()
+    user_id = body.user_id if body else None
+    item = question_agent.generate(user_id)
     if not item:
         return {"ok": False, "error": {"type": "generate_failed", "message": "生成失败，再试一次。"}}
     return {
@@ -282,7 +287,9 @@ def interview_generate() -> dict:
         "question": item["question"],
         "topic": item["topic"],
         "difficulty": item["difficulty"],
-        "schema": sandbox.schema_summary(),
+        "dataset": item.get("dataset", "shop"),
+        "reason": item.get("reason", ""),
+        "schema": sandbox.schema_summary(item.get("dataset", "shop")),
         "time_limit_s": interview.TIME_LIMIT_S,
         "started_at": time.time(),
         "total_score": 100,

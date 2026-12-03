@@ -275,14 +275,11 @@ def page_practice() -> None:
     uid = st.session_state.user_id
     favorites = api.favorites(uid)
 
-    head = st.columns([3, 1, 1, 1, 1])
+    head = st.columns([4, 1, 1])
     head[0].markdown(f"### 第 {index} / {len(ids)} 题 · {data.get('topic', '')}")
     head[1].metric("难度", "★" * data.get("difficulty", 1) + "☆" * max(0, 4 - data.get("difficulty", 1)))
-    head[2].metric("尝试", f"{data.get('attempts', 0)} / {data.get('max_attempts', 3)}")
-    level = int(data.get("hint_level", 0) or 0)
-    head[3].metric("提示", f"Lv.{level}" if level else "—")
     favorite_label = "★ 已收藏" if exercise_id in favorites else "☆ 收藏"
-    if head[4].button(favorite_label, use_container_width=True):
+    if head[2].button(favorite_label, use_container_width=True):
         api.favorite_toggle(uid, exercise_id)
         st.rerun()
 
@@ -363,7 +360,18 @@ def page_practice() -> None:
         _result_summary(st.session_state.last_result)
 
     with st.form(key=f"form_{exercise_id}"):
-        sql = st.text_area("你的 SQL", height=200, key=f"sql_{exercise_id}", placeholder="SELECT ...")
+        meta_row = st.columns([3, 1, 1])
+        meta_row[0].markdown("**你的 SQL**")
+        meta_row[1].caption(f"尝试 {data.get('attempts', 0)} / {data.get('max_attempts', 3)}")
+        level = int(data.get("hint_level", 0) or 0)
+        meta_row[2].caption(f"提示 Lv.{level}" if level else "提示 —")
+        sql = st.text_area(
+            "你的 SQL",
+            height=200,
+            key=f"sql_{exercise_id}",
+            placeholder="SELECT ...",
+            label_visibility="collapsed",
+        )
         submitted = st.form_submit_button("提交", type="primary")
 
     if submitted:
@@ -558,20 +566,20 @@ def page_interview() -> None:
         st.subheader("面试模式")
         st.markdown(
             """
-- 题库 **150 道**，分易 / 中 / 难三档
-- **一场面试 = 3 题：简单、中等、困难各抽一题**，限时 30 分钟
-- 也可以让 **出题 agent 按当前数据现场生成**一道单题
+- 题库 **61 道，全部是困难题**（3–4 星，与练习不重复）
+- **一场面试 = 困难题随机 3 道**，限时 30 分钟
+- 也可以让 **出题 agent 按你的错题/收藏生成同考点变式**
 - 评分：正确性 40 / 效率 20 / 表达 20 / 边界 20
 """
         )
         actions = st.columns(2)
-        if actions[0].button("开始面试（易/中/难 各一题）", type="primary", use_container_width=True):
+        if actions[0].button("开始面试（3 道困难题）", type="primary", use_container_width=True):
             st.session_state.iv_data = api.interview_round_start()
             st.session_state.iv_started_at = time.time()
             st.session_state.iv_phase = "running"
             st.rerun()
-        if actions[1].button("🤖 AI 生成一道题", use_container_width=True):
-            generated = api.interview_generate()
+        if actions[1].button("🤖 按我的错题生成一道", use_container_width=True):
+            generated = api.interview_generate(st.session_state.get("user_id"))
             if generated.get("ok"):
                 st.session_state.iv_data = generated
                 st.session_state.iv_started_at = time.time()
@@ -630,6 +638,8 @@ def page_interview() -> None:
         with top[0]:
             _timer(st.session_state.iv_started_at, data.get("time_limit_s", 900))
         top[1].markdown("### 面试题 · AI 生成")
+        if data.get("reason"):
+            st.caption(f"生成依据：{data['reason']} · 数据集：{data.get('dataset', 'shop')}")
         if top[2].button("放弃", use_container_width=True):
             st.session_state.iv_phase = "idle"
             st.rerun()

@@ -11,19 +11,22 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import uuid
 
+import exercises
 import llm
 import sandbox
+import user_state
 
 _generated: dict[str, dict] = {}
 MAX_KEEP = 60
 
 
-def _run(sql: str) -> dict | None:
+def _run(sql: str, dataset: str = "shop") -> dict | None:
     try:
-        first = sandbox.run_sql(sql)
-        second = sandbox.run_sql(sql)
+        first = sandbox.run_sql(sql, dataset)
+        second = sandbox.run_sql(sql, dataset)
     except Exception:  # noqa: BLE001
         return None
     if first["row_count"] == 0 or first["rows"] != second["rows"]:
@@ -113,7 +116,7 @@ def _from_llm() -> dict | None:
         return None
 
 
-def _store(item: dict, result: dict, source: str) -> dict:
+def _store(item: dict, result: dict, source: str, dataset: str = "shop", reason: str = "") -> dict:
     qid = "gen_" + uuid.uuid4().hex[:8]
     _generated[qid] = {
         "id": qid,
@@ -123,6 +126,8 @@ def _store(item: dict, result: dict, source: str) -> dict:
         "reference_sql": item["reference_sql"],
         "expected": result,
         "source": source,
+        "dataset": dataset,
+        "reason": reason,
     }
     if len(_generated) > MAX_KEEP:
         for key in list(_generated)[: len(_generated) - MAX_KEEP]:
@@ -130,8 +135,76 @@ def _store(item: dict, result: dict, source: str) -> dict:
     return _generated[qid]
 
 
-def generate() -> dict | None:
-    """返回一道新题（不含答案）；生成失败返回 None。"""
+def _weak_target(user_id: str | None):
+    """优先找用户最近一道错题，其次是收藏；返回 (exercise, 原因)。"""
+    if not user_id:
+        return None, ""
+    for item in user_state.list_wrong(user_id):
+        try:
+            return exercises.get(item["exercise_id"]), "你错过这道题"
+        except KeyError:
+            continue
+    for eid in user_state.list_favorites(user_id):
+        try:
+            return exercises.get(eid), "你收藏了这道题"
+        except KeyError:
+            continue
+    return None, ""
+
+
+def _variant(candidate, dataset: str) -> dict | None:
+    """把题干/SQL 里同一个数字换成相近值，造一道同考点变式。"""
+    for token in re.findall(r"(?<!\w)(\d{2,})(?!\w)", candidate.question):
+        value = int(token)
+        for new_value in (value + max(10, int(value * 0.2)), max(1, value - max(10, int(value * 0.2)))):
+            sql = candidate.reference_sql.replace(token, str(new_value))
+            if sql == candidate.reference_sql:
+                continue
+            result = _run(sql, dataset)
+            if result is None:
+                continue
+            return {
+                "question": candidate.question.replace(token, str(new_value), 1),
+                "reference_sql": sql,
+                "topic": candidate.topic,
+                "difficulty": candidate.difficulty,
+            }
+    return None
+
+
+def generate(user_id: str | None = None) -> dict | None:
+    """生成一道题：优先按用户错题/收藏做同考点查缺补漏。"""
+    target, reason = _weak_target(user_id)
+    if target:
+        pool = [
+            e
+            for e in exercises.all_exercises()
+            if e.id != target.id and e.topic == target.topic and e.dataset == target.dataset
+        ]
+        random.shuffle(pool)
+        for candidate in pool[:3]:
+            item = _variant(candidate, candidate.dataset)
+            if not item:
+                item = {
+                    "question": candidate.question,
+                    "reference_sql": candidate.reference_sql,
+                    "topic": candidate.topic,
+                    "difficulty": candidate.difficulty,
+                }
+            result = _run(item["reference_sql"], candidate.dataset)
+            if result is None:
+                continue
+            record = _store(item, result, "weakness", candidate.dataset,
+                            f"{reason}：{target.id}（{target.topic}）")
+            return {
+                "id": record["id"],
+                "question": record["question"],
+                "topic": record["topic"],
+                "difficulty": record["difficulty"],
+                "dataset": candidate.dataset,
+                "reason": record["reason"],
+            }
+
     candidates: list[dict] = []
     llm_item = _from_llm()
     if llm_item:
@@ -143,8 +216,15 @@ def generate() -> dict | None:
         result = _run(item["reference_sql"])
         if result is None:
             continue
-        record = _store(item, result, "llm" if item is llm_item else "template")
-        return {"id": record["id"], "question": record["question"], "topic": record["topic"], "difficulty": record["difficulty"]}
+        record = _store(item, result, "llm" if item is llm_item else "template", "shop", "随机练习")
+        return {
+            "id": record["id"],
+            "question": record["question"],
+            "topic": record["topic"],
+            "difficulty": record["difficulty"],
+            "dataset": "shop",
+            "reason": "随机练习",
+        }
     return None
 
 

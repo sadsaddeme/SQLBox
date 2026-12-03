@@ -17,20 +17,6 @@
       "dataset": "shop"
     },
     {
-      "id": "join_06",
-      "topic": "JOIN",
-      "difficulty": 1,
-      "order_matters": true,
-      "question": "查询每笔订单的订单 id、用户姓名和金额，按订单 id 升序。",
-      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id ORDER BY o.id;",
-      "hints": [
-        "订单表里有 user_id，用户表里有 name。",
-        "连接条件是 u.id = o.user_id。",
-        "JOIN users u ON u.id = o.user_id，再 ORDER BY o.id。"
-      ],
-      "dataset": "shop"
-    },
-    {
       "id": "order_01",
       "topic": "ORDER BY / LIMIT",
       "difficulty": 1,
@@ -42,20 +28,6 @@
         "只要前 5 行，用 LIMIT 5。",
         "关键写法：ORDER BY price DESC, id ASC LIMIT 5。"
       ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "ORDER BY / LIMIT",
-      "difficulty": 1,
-      "question": "查询价格最低的 5 个商品名称和价格。",
-      "reference_sql": "SELECT name, price FROM products ORDER BY price ASC, id ASC LIMIT 5;",
-      "hints": [
-        "从低到高是 ASC。",
-        "取前几行用 LIMIT。",
-        "ORDER BY price ASC LIMIT 5。"
-      ],
-      "order_matters": true,
-      "id": "order_06",
       "dataset": "shop"
     },
     {
@@ -84,76 +56,6 @@
         "价格列叫 price，大于用 > 符号。",
         "关键写法：WHERE price > 100。"
       ],
-      "dataset": "shop"
-    },
-    {
-      "id": "select_03",
-      "topic": "SELECT / WHERE",
-      "difficulty": 1,
-      "order_matters": false,
-      "question": "查询 2024-03-01 之后（含当天）的订单 id 和金额。",
-      "reference_sql": "SELECT id, amount FROM orders WHERE created_at >= '2024-03-01';",
-      "hints": [
-        "日期在 SQLite 里存成字符串，可以直接比大小。",
-        "『之后』包含当天，所以要用 >=，不是 >。",
-        "关键写法：WHERE created_at >= '2024-03-01'。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "select_04",
-      "topic": "SELECT / WHERE",
-      "difficulty": 1,
-      "order_matters": false,
-      "question": "查询北京或上海的用户姓名和城市。",
-      "reference_sql": "SELECT name, city FROM users WHERE city IN ('北京', '上海');",
-      "hints": [
-        "两个城市满足其一就行，可以用 OR，也可以用 IN。",
-        "IN 后面跟一对括号，里面放候选值，值要用单引号。",
-        "关键写法：WHERE city IN ('北京', '上海')。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 1,
-      "question": "查询金额不低于 100 的订单 id 和金额。",
-      "reference_sql": "SELECT id, amount FROM orders WHERE amount >= 100;",
-      "hints": [
-        "过滤行用 WHERE。",
-        "条件是 amount >= 100。",
-        "SELECT id, amount FROM orders WHERE amount >= X。"
-      ],
-      "order_matters": false,
-      "id": "select_12",
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 1,
-      "question": "查询城市为「北京」的用户姓名和注册时间。",
-      "reference_sql": "SELECT name, created_at FROM users WHERE city = '北京';",
-      "hints": [
-        "条件过滤用 WHERE。",
-        "城市列是 city，值是「北京」。",
-        "WHERE city = '北京'。"
-      ],
-      "order_matters": false,
-      "id": "select_19",
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 1,
-      "question": "查询「电子」类目下所有商品的名称和价格。",
-      "reference_sql": "SELECT name, price FROM products WHERE category = '电子';",
-      "hints": [
-        "类目列是 category。",
-        "条件 category = '电子'。",
-        "WHERE category = '电子'。"
-      ],
-      "order_matters": false,
-      "id": "select_24",
       "dataset": "shop"
     },
     {
@@ -213,76 +115,6 @@
       "dataset": "shop"
     },
     {
-      "id": "func_03",
-      "topic": "函数与 CASE",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "统计每个月的订单数和订单总额，按月份升序。",
-      "reference_sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS orders, SUM(amount) AS total FROM orders GROUP BY ym ORDER BY ym;",
-      "hints": [
-        "先截出月份，再按它分组。",
-        "COUNT(*) 数订单，SUM(amount) 算总额。",
-        "GROUP BY substr(created_at,1,7) ORDER BY ym。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "func_04",
-      "topic": "函数与 CASE",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询每个商品类目的平均价格，保留 1 位小数，按类目名升序。",
-      "reference_sql": "SELECT category, ROUND(AVG(price), 1) AS avg_price FROM products GROUP BY category ORDER BY category ASC;",
-      "hints": [
-        "保留小数用 ROUND(值, 位数)。",
-        "平均价是 AVG(price)。",
-        "ROUND(AVG(price), 1)，再 GROUP BY category。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "func_05",
-      "topic": "函数与 CASE",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "统计 2024 年 4 月及以后每个月有多少笔订单，按月份升序。",
-      "reference_sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS orders FROM orders WHERE created_at >= '2024-04-01' GROUP BY ym ORDER BY ym;",
-      "hints": [
-        "先用 WHERE 过滤日期，再按月份分组。",
-        "日期字符串可以直接比较大小。",
-        "WHERE created_at >= '2024-04-01'，GROUP BY 月份。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "函数与 CASE",
-      "difficulty": 2,
-      "question": "把订单按金额分档：300 及以上为「大额」，100 到 299 为「中额」，其余为「小额」。返回订单 id、金额、档位。",
-      "reference_sql": "SELECT id, amount, CASE WHEN amount >= 300 THEN '大额' WHEN amount >= 100 THEN '中额' ELSE '小额' END AS tier FROM orders ORDER BY id LIMIT 20;",
-      "hints": [
-        "分档用 CASE WHEN。",
-        "条件从上往下判断。",
-        "CASE WHEN amount >= 300 THEN ..."
-      ],
-      "order_matters": true,
-      "id": "func_06",
-      "dataset": "shop"
-    },
-    {
-      "topic": "函数与 CASE",
-      "difficulty": 2,
-      "question": "把商品按价格分档：400 及以上为「高」，其余为「低」。返回名称、价格、档位。",
-      "reference_sql": "SELECT name, price, CASE WHEN price >= 400 THEN '高' ELSE '低' END AS tier FROM products ORDER BY price DESC, id ASC;",
-      "hints": [
-        "用 CASE WHEN ... ELSE ... END。",
-        "阈值是 400。",
-        "CASE WHEN price >= 400 THEN '高' ELSE '低' END。"
-      ],
-      "order_matters": true,
-      "id": "func_08",
-      "dataset": "shop"
-    },
-    {
       "id": "group_01",
       "topic": "GROUP BY / HAVING",
       "difficulty": 2,
@@ -308,76 +140,6 @@
         "连接条件是 o.user_id = u.id。",
         "关键写法：JOIN orders o ON o.user_id = u.id，再 GROUP BY u.city。"
       ],
-      "dataset": "shop"
-    },
-    {
-      "id": "group_05",
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "统计每个用户下了几笔订单，按订单数降序、用户 id 升序。",
-      "reference_sql": "SELECT u.name, COUNT(*) AS orders FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY orders DESC, u.id ASC;",
-      "hints": [
-        "按用户分组，数行数用 COUNT(*)。",
-        "要连 orders 表才能数订单。",
-        "GROUP BY u.id, u.name，再 ORDER BY orders DESC。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "group_06",
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询每个商品类目的平均价格，按平均价降序。",
-      "reference_sql": "SELECT category, AVG(price) AS avg_price FROM products GROUP BY category ORDER BY avg_price DESC;",
-      "hints": [
-        "按类目分组用 GROUP BY category。",
-        "平均价用 AVG(price)。",
-        "GROUP BY category ORDER BY avg_price DESC。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "question": "统计每个城市的用户数，只保留用户数不少于 2 的城市。",
-      "reference_sql": "SELECT city, COUNT(*) AS cnt FROM users GROUP BY city HAVING COUNT(*) >= 2;",
-      "hints": [
-        "按城市分组。",
-        "过滤组用 HAVING。",
-        "HAVING COUNT(*) >= 2。"
-      ],
-      "order_matters": false,
-      "id": "group_08",
-      "dataset": "shop"
-    },
-    {
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "question": "统计「电子」类目下商品的最高价和最低价。",
-      "reference_sql": "SELECT MAX(price) AS max_price, MIN(price) AS min_price FROM products WHERE category = '电子';",
-      "hints": [
-        "聚合函数 MAX/MIN。",
-        "先过滤 category = '电子'。",
-        "SELECT MAX(price), MIN(price) FROM products WHERE ...。"
-      ],
-      "order_matters": false,
-      "id": "group_15",
-      "dataset": "shop"
-    },
-    {
-      "topic": "GROUP BY / HAVING",
-      "difficulty": 2,
-      "question": "统计每个商品类目的商品数量，按数量降序。",
-      "reference_sql": "SELECT category, COUNT(*) AS cnt FROM products GROUP BY category ORDER BY cnt DESC;",
-      "hints": [
-        "按类目分组。",
-        "数行数用 COUNT(*)。",
-        "GROUP BY category ORDER BY cnt DESC。"
-      ],
-      "order_matters": true,
-      "id": "group_18",
       "dataset": "shop"
     },
     {
@@ -409,90 +171,6 @@
       "dataset": "shop"
     },
     {
-      "id": "join_04",
-      "topic": "JOIN",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询每个商品的销量（数量求和），没卖出的显示 0，按销量降序。",
-      "reference_sql": "SELECT p.name, COALESCE(SUM(oi.quantity), 0) AS sold FROM products p LEFT JOIN order_items oi ON oi.product_id = p.id GROUP BY p.id, p.name ORDER BY sold DESC, p.id ASC;",
-      "hints": [
-        "以商品为主表，用 LEFT JOIN 才能保留没卖出的商品。",
-        "SUM 遇到全 NULL 会得到 NULL，用 COALESCE 换成 0。",
-        "关键写法：LEFT JOIN order_items oi ON oi.product_id = p.id，再 SUM(oi.quantity)。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "JOIN",
-      "difficulty": 2,
-      "question": "查询「北京」用户的订单 id、姓名和金额。",
-      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE u.city = '北京';",
-      "hints": [
-        "订单和用户按 user_id 连接。",
-        "连接条件 u.id = o.user_id。",
-        "JOIN users u ON ... WHERE u.city = '北京'。"
-      ],
-      "order_matters": false,
-      "id": "join_09",
-      "dataset": "shop"
-    },
-    {
-      "topic": "JOIN",
-      "difficulty": 2,
-      "question": "查询金额高于 200 的订单 id、用户名和金额。",
-      "reference_sql": "SELECT o.id, u.name, o.amount FROM orders o JOIN users u ON u.id = o.user_id WHERE o.amount > 200;",
-      "hints": [
-        "先连表再过滤。",
-        "金额列在 orders。",
-        "WHERE o.amount > 200。"
-      ],
-      "order_matters": false,
-      "id": "join_12",
-      "dataset": "shop"
-    },
-    {
-      "topic": "JOIN",
-      "difficulty": 2,
-      "question": "查询每个商品的销量（数量求和），按销量降序。",
-      "reference_sql": "SELECT p.name, SUM(oi.quantity) AS sold FROM products p JOIN order_items oi ON oi.product_id = p.id GROUP BY p.id, p.name ORDER BY sold DESC, p.id ASC;",
-      "hints": [
-        "商品和明细按 product_id 连接。",
-        "销量是 SUM(quantity)。",
-        "GROUP BY p.id, p.name。"
-      ],
-      "order_matters": true,
-      "id": "join_14",
-      "dataset": "shop"
-    },
-    {
-      "topic": "JOIN",
-      "difficulty": 2,
-      "question": "查询每笔订单的商品种类数，按种类数降序。",
-      "reference_sql": "SELECT o.id, COUNT(*) AS kinds FROM orders o JOIN order_items oi ON oi.order_id = o.id GROUP BY o.id ORDER BY kinds DESC, o.id ASC;",
-      "hints": [
-        "订单和明细按 order_id 连接。",
-        "数种类用 COUNT(*)。",
-        "GROUP BY o.id。"
-      ],
-      "order_matters": true,
-      "id": "join_15",
-      "dataset": "shop"
-    },
-    {
-      "topic": "JOIN",
-      "difficulty": 2,
-      "question": "查询每个用户买过的商品件数（数量求和），按件数降序。",
-      "reference_sql": "SELECT u.name, SUM(oi.quantity) AS qty FROM users u JOIN orders o ON o.user_id = u.id JOIN order_items oi ON oi.order_id = o.id GROUP BY u.id, u.name ORDER BY qty DESC, u.id ASC;",
-      "hints": [
-        "要连三张表。",
-        "users→orders→order_items。",
-        "GROUP BY u.id, u.name。"
-      ],
-      "order_matters": true,
-      "id": "join_16",
-      "dataset": "shop"
-    },
-    {
       "question": "一行返回全站核心指标：订单数、GMV、客单价（保留 2 位小数）、最高单笔金额。",
       "reference_sql": "SELECT COUNT(*) AS orders, SUM(amount) AS gmv, ROUND(AVG(amount), 2) AS aov, MAX(amount) AS max_order FROM orders;",
       "hints": [
@@ -521,132 +199,6 @@
       "dataset": "shop"
     },
     {
-      "id": "order_03",
-      "topic": "ORDER BY / LIMIT",
-      "difficulty": 2,
-      "order_matters": true,
-      "question": "查询最早注册的 3 个用户的姓名和注册时间。",
-      "reference_sql": "SELECT name, created_at FROM users ORDER BY created_at ASC, id ASC LIMIT 3;",
-      "hints": [
-        "时间越早，字符串越小，所以是升序 ASC。",
-        "并列时加 id 兜底，顺序才稳定。",
-        "关键写法：ORDER BY created_at ASC, id ASC LIMIT 3。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "ORDER BY / LIMIT",
-      "difficulty": 2,
-      "question": "查询金额最高的 3 笔订单的 id、用户 id 和金额。",
-      "reference_sql": "SELECT id, user_id, amount FROM orders ORDER BY amount DESC, id ASC LIMIT 3;",
-      "hints": [
-        "按金额降序。",
-        "并列时用 id 兜底。",
-        "ORDER BY amount DESC, id ASC LIMIT 3。"
-      ],
-      "order_matters": true,
-      "id": "order_09",
-      "dataset": "shop"
-    },
-    {
-      "topic": "ORDER BY / LIMIT",
-      "difficulty": 2,
-      "question": "查询最近注册的 3 个用户的姓名和注册时间。",
-      "reference_sql": "SELECT name, created_at FROM users ORDER BY created_at DESC, id ASC LIMIT 3;",
-      "hints": [
-        "最近注册=时间最大。",
-        "降序 DESC。",
-        "ORDER BY created_at DESC LIMIT 3。"
-      ],
-      "order_matters": true,
-      "id": "order_10",
-      "dataset": "shop"
-    },
-    {
-      "id": "select_05",
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "order_matters": false,
-      "question": "查询城市信息为空的用户姓名。",
-      "reference_sql": "SELECT name FROM users WHERE city IS NULL;",
-      "hints": [
-        "空值不能用 = NULL 判断，那样永远不成立。",
-        "SQL 判断空值有专用写法：IS NULL。",
-        "关键写法：WHERE city IS NULL。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "select_06",
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "order_matters": false,
-      "question": "查询价格在 100 到 300 之间（含两端）的商品名称和价格。",
-      "reference_sql": "SELECT name, price FROM products WHERE price BETWEEN 100 AND 300;",
-      "hints": [
-        "区间条件可以用 BETWEEN。",
-        "BETWEEN 的两个端点都包含在内。",
-        "WHERE price BETWEEN 100 AND 300。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "id": "select_07",
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "order_matters": false,
-      "question": "查询姓名以「王」开头的用户姓名和城市。",
-      "reference_sql": "SELECT name, city FROM users WHERE name LIKE '王%';",
-      "hints": [
-        "模糊匹配用 LIKE。",
-        "% 代表任意多个字符。",
-        "WHERE name LIKE '王%'。"
-      ],
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "question": "查询金额在 50 到 150 之间（含两端）的订单 id 和金额。",
-      "reference_sql": "SELECT id, amount FROM orders WHERE amount BETWEEN 50 AND 150;",
-      "hints": [
-        "区间用 BETWEEN。",
-        "BETWEEN 包含两端。",
-        "WHERE amount BETWEEN 50 AND 150。"
-      ],
-      "order_matters": false,
-      "id": "select_16",
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "question": "查询 2024-02-01 及以后注册的用户姓名和注册时间。",
-      "reference_sql": "SELECT name, created_at FROM users WHERE created_at >= '2024-02-01';",
-      "hints": [
-        "日期按字符串比较。",
-        "条件是 created_at >= '2024-02-01'。",
-        "WHERE created_at >= 'YYYY-MM-DD'。"
-      ],
-      "order_matters": false,
-      "id": "select_23",
-      "dataset": "shop"
-    },
-    {
-      "topic": "SELECT / WHERE",
-      "difficulty": 2,
-      "question": "查询姓名以「王」开头的用户姓名。",
-      "reference_sql": "SELECT name FROM users WHERE name LIKE '王%';",
-      "hints": [
-        "模糊匹配用 LIKE。",
-        "% 表示任意多个字符。",
-        "WHERE name LIKE '王%'。"
-      ],
-      "order_matters": false,
-      "id": "select_27",
-      "dataset": "shop"
-    },
-    {
       "id": "sub_01",
       "topic": "子查询",
       "difficulty": 2,
@@ -672,34 +224,6 @@
       ],
       "order_matters": true,
       "id": "sub_06",
-      "dataset": "shop"
-    },
-    {
-      "topic": "子查询",
-      "difficulty": 2,
-      "question": "查询金额高于全部订单平均金额的订单 id 和金额。",
-      "reference_sql": "SELECT id, amount FROM orders WHERE amount > (SELECT AVG(amount) FROM orders) ORDER BY id;",
-      "hints": [
-        "先算全部订单平均金额。",
-        "子查询返回单值。",
-        "WHERE amount > (SELECT AVG(amount) FROM orders)。"
-      ],
-      "order_matters": true,
-      "id": "sub_07",
-      "dataset": "shop"
-    },
-    {
-      "topic": "子查询",
-      "difficulty": 2,
-      "question": "查询买过「电子」类商品的用户姓名。",
-      "reference_sql": "SELECT name FROM users WHERE id IN (SELECT o.user_id FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id WHERE p.category = '电子');",
-      "hints": [
-        "先找出买过电子商品的人。",
-        "用 IN + 子查询。",
-        "WHERE id IN (SELECT ...)。"
-      ],
-      "order_matters": false,
-      "id": "sub_08",
       "dataset": "shop"
     },
     {
@@ -997,6 +521,20 @@
       "dataset": "shop"
     },
     {
+      "id": "shop_wide",
+      "dataset": "shop",
+      "topic": "综合案例",
+      "difficulty": 3,
+      "order_matters": true,
+      "question": "做一张月度宽表：月份、订单数、GMV、下单用户数、客单价（保留 2 位小数）、最大单笔，按月份升序。",
+      "reference_sql": "SELECT substr(created_at, 1, 7) AS ym, COUNT(*) AS orders, SUM(amount) AS gmv, COUNT(DISTINCT user_id) AS buyers, ROUND(AVG(amount), 2) AS aov, MAX(amount) AS max_order FROM orders GROUP BY ym ORDER BY ym;",
+      "hints": [
+        "一行一个月。",
+        "六个指标六个聚合。",
+        "GROUP BY 月份。"
+      ]
+    },
+    {
       "id": "sub_02",
       "topic": "子查询",
       "difficulty": 3,
@@ -1247,6 +785,20 @@
       "order_matters": true,
       "id": "mix_11",
       "dataset": "shop"
+    },
+    {
+      "id": "shop_yoy",
+      "dataset": "shop",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "order_matters": true,
+      "question": "对比 2023 和 2024 年相同月份的 GMV，计算同比增长率（百分比，保留 2 位小数），按月份升序。",
+      "reference_sql": "WITH y AS (SELECT substr(created_at, 1, 4) AS yr, substr(created_at, 6, 2) AS mon, SUM(amount) AS gmv FROM orders GROUP BY yr, mon) SELECT mon, SUM(CASE WHEN yr = '2023' THEN gmv END) AS gmv_2023, SUM(CASE WHEN yr = '2024' THEN gmv END) AS gmv_2024, ROUND(100.0 * (SUM(CASE WHEN yr = '2024' THEN gmv END) - SUM(CASE WHEN yr = '2023' THEN gmv END)) / SUM(CASE WHEN yr = '2023' THEN gmv END), 2) AS yoy FROM y GROUP BY mon HAVING gmv_2023 IS NOT NULL AND gmv_2024 IS NOT NULL ORDER BY mon;",
+      "hints": [
+        "先按年+月汇总。",
+        "用 CASE 把两年放到同一行。",
+        "同比 = (今年-去年)/去年。"
+      ]
     },
     {
       "question": "按金额从高到低，计算每笔订单的累计金额占总额的百分比（保留 2 位小数）。",
@@ -2955,6 +2507,34 @@
       ],
       "order_matters": true,
       "id": "app_h11"
+    },
+    {
+      "id": "app_funnel",
+      "dataset": "app",
+      "topic": "综合案例",
+      "difficulty": 4,
+      "order_matters": false,
+      "question": "统计浏览、加购、下单三个环节的去重用户数，以及加购率（加购/浏览）和下单率（下单/加购），比率保留 4 位小数。",
+      "reference_sql": "SELECT COUNT(DISTINCT CASE WHEN event_type = 'view' THEN user_id END) AS viewers, COUNT(DISTINCT CASE WHEN event_type = 'cart' THEN user_id END) AS carters, COUNT(DISTINCT CASE WHEN event_type = 'order' THEN user_id END) AS buyers, ROUND(1.0 * COUNT(DISTINCT CASE WHEN event_type = 'cart' THEN user_id END) / COUNT(DISTINCT CASE WHEN event_type = 'view' THEN user_id END), 4) AS view_to_cart, ROUND(1.0 * COUNT(DISTINCT CASE WHEN event_type = 'order' THEN user_id END) / COUNT(DISTINCT CASE WHEN event_type = 'cart' THEN user_id END), 4) AS cart_to_order FROM events;",
+      "hints": [
+        "用 CASE 把三个环节放到一行。",
+        "COUNT(DISTINCT CASE WHEN ... THEN user_id END)。",
+        "两个比率分别相除。"
+      ]
+    },
+    {
+      "id": "app_gap",
+      "dataset": "app",
+      "topic": "窗口函数",
+      "difficulty": 4,
+      "order_matters": true,
+      "question": "查询相邻两次登录间隔 2 天及以上的用户（姓名、上次登录、这次登录、间隔天数），按间隔降序。",
+      "reference_sql": "WITH t AS (SELECT user_id, event_date, LAG(event_date) OVER (PARTITION BY user_id ORDER BY event_date) AS prev FROM events WHERE event_type = 'login') SELECT u.name, t.prev, t.event_date, CAST(julianday(t.event_date) - julianday(t.prev) AS INTEGER) AS gap FROM t JOIN app_users u ON u.id = t.user_id WHERE t.prev IS NOT NULL AND julianday(t.event_date) - julianday(t.prev) >= 2 ORDER BY gap DESC;",
+      "hints": [
+        "用 LAG 取上一次登录。",
+        "日期差用 julianday。",
+        "WHERE gap >= 2。"
+      ]
     },
     {
       "dataset": "app",
