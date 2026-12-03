@@ -95,6 +95,10 @@ class GenerateIn(BaseModel):
     user_id: str | None = None
 
 
+class ReviewIn(BaseModel):
+    reports: list[dict]
+
+
 # ---------- 基础 ----------
 
 
@@ -381,3 +385,8 @@ def interview_round_submit(body: RoundSubmitIn) -> dict:
             else:
                 user_state.record_wrong(body.user_id, answer.exercise_id, answer.sql)
     return result
+
+
+@app.post("/api/interview/review")
+def interview_review(body: ReviewIn) -> dict:
+    return {"ok": True, "review": interview.review(body.reports)}

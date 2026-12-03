@@ -147,6 +147,10 @@ def interview_round_submit(answers: list[dict], user_id: str | None = None) -> d
     return post("/api/interview/round/submit", payload)
 
 
+def interview_review(reports: list[dict]) -> dict:
+    return post("/api/interview/review", {"reports": reports})
+
+
 def interview_submit(exercise_id: str, sql: str, elapsed_s: float, user_id: str | None = None) -> dict:
     payload = {"exercise_id": exercise_id, "sql": sql, "elapsed_s": elapsed_s}
     if user_id:

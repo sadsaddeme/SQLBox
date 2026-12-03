@@ -1,7 +1,10 @@
 """学习规划 / 复盘：不绑定具体题目，基于错题与收藏给出计划。"""
 from __future__ import annotations
 
+import json
+
 import exercises
+import llm
 import user_state
 
 
@@ -32,6 +35,16 @@ def reply(user_id: str, message: str) -> str:
             "你还没有错题或收藏。建议先去「练习」做 5 道题（从 SELECT/WHERE 开始），"
             "做错的题会自动进错题集，我再按你的薄弱点排计划。"
         )
+
+    if llm.enabled():
+        system = (
+            "你是 SQLBox 的学习规划师。根据用户的错题/收藏统计，给出具体、可执行的学习计划。"
+            "要求：结合薄弱考点，安排顺序，给出题量建议，不超过 200 字，不要编造数据。"
+        )
+        user = f"用户统计：{json.dumps(stats, ensure_ascii=False)}\n用户问题：{message}"
+        text = llm.complete(system, user, temperature=0.5, max_tokens=500)
+        if text:
+            return text
 
     topics = "、".join(f"{t}（{n} 次）" for t, n in stats["topics"][:3]) or "暂无明显薄弱点"
     datasets = "、".join(d for d, _ in stats["datasets"][:3]) or "电商"

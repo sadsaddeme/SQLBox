@@ -198,10 +198,14 @@ def hint(session_id: str) -> dict:
             reveal_answer=True,
         )
     session.hint_level += 1
+    base = ex.hints[session.hint_level - 1]
+    last_sql = session.history[-1]["sql"] if session.history else ""
+    text, source = _maybe_rewrite(session, ex, base, last_sql, session.last_error)
     return _payload(
         session,
         ok=True,
-        hint=ex.hints[session.hint_level - 1],
+        hint=text,
+        source=source,
         message=f"第 {session.hint_level} 级提示",
         reveal_answer=session.hint_level >= MAX_ATTEMPTS,
     )

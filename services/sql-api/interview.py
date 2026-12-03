@@ -10,6 +10,7 @@ import random
 from pathlib import Path
 
 import comparator
+import llm
 import question_agent
 import sandbox
 from sandbox import SandboxError
@@ -184,6 +185,61 @@ def _score_edge(sql: str) -> tuple[int, str]:
     return min(score, 20), ("、".join(notes) if notes else "没看到对空值/重复/边界的处理。")
 
 
+def _llm_notes(question: dict, sql: str, matched: bool) -> dict | None:
+    """让模型只写评语，不改分数。"""
+    if not llm.enabled():
+        return None
+    system = (
+        "你是 SQL 面试官。只写评语，不改分数。"
+        '只输出 JSON：{"expression":"...","edge":"..."}，每条不超过 60 字。'
+    )
+    user = (
+        f"题目：{question['question']}\n"
+        f"学生 SQL：<user_sql>{sql}</user_sql>\n"
+        f"结果是否匹配：{matched}"
+    )
+    raw = llm.complete(system, user, temperature=0.3, max_tokens=300)
+    if not raw:
+        return None
+    try:
+        start, end = raw.find("{"), raw.rfind("}") + 1
+        data = json.loads(raw[start:end])
+        return data if isinstance(data, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def review(reports: list[dict]) -> str:
+    """面试复盘：有 key 让模型写，没有就走规则。"""
+    summary = [
+        {
+            "topic": r.get("topic"),
+            "score": r.get("score"),
+            "passed": r.get("passed"),
+            "breakdown": r.get("breakdown"),
+            "note": (r.get("notes") or {}).get("correctness"),
+        }
+        for r in reports
+    ]
+    if llm.enabled():
+        system = (
+            "你是面试复盘教练。根据评分结果写复盘：3 条以内，指出薄弱点、原因和下一步，"
+            "必须引用给定分数，不要编造。不超过 200 字。"
+        )
+        user = "评分结果：" + json.dumps(summary, ensure_ascii=False)
+        text = llm.complete(system, user, temperature=0.3, max_tokens=500)
+        if text:
+            return text
+    lines = [f"- 本次 {len(reports)} 题，通过 {sum(1 for r in reports if r.get('passed'))} 题。"]
+    for r in reports:
+        if not r.get("passed"):
+            lines.append(
+                f"- {r.get('topic', '')}：{(r.get('notes') or {}).get('correctness', '')} "
+                f"建议回看 {r.get('suggest_section', '')}"
+            )
+    return "\n".join(lines)
+
+
 def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
     generated = question_agent.get(question_id)
     if generated:
@@ -221,6 +277,9 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
         efficiency = min(efficiency, 8)
         expression = min(expression, 12)
         edge = min(edge, 10)
+    extra = _llm_notes(question, sql, cmp_result["match"]) or {}
+    expr_note = extra.get("expression") or expr_note
+    edge_note = extra.get("edge") or edge_note
     total = correctness + efficiency + expression + edge
 
     return {

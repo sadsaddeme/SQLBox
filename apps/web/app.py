@@ -38,6 +38,7 @@ defaults = {
     "iv_data": None,
     "iv_started_at": 0.0,
     "iv_report": None,
+    "iv_review": None,
     "user_id": None,
 }
 for key, value in defaults.items():
@@ -781,12 +782,20 @@ def page_interview() -> None:
         st.markdown(f"- **{r.get('topic', '')}**：{note} 建议回看 {r.get('suggest_section', '')}")
     if not low:
         st.markdown("- 全部通过，建议下一场提高难度或换数据集。")
-    st.caption("复盘基于本次答题结果与错题记录生成。")
+
+    if st.button("🧠 生成 AI 复盘", key="gen_review"):
+        try:
+            st.session_state.iv_review = api.interview_review(reports).get("review", "")
+        except api.ApiError as exc:
+            st.warning(str(exc))
+    if st.session_state.get("iv_review"):
+        st.info(st.session_state.iv_review)
 
     cols = st.columns(2)
     if cols[0].button("再面一次", use_container_width=True):
         st.session_state.iv_phase = "idle"
         st.session_state.iv_report = None
+        st.session_state.iv_review = None
         st.rerun()
     if cols[1].button("去练习同类题", use_container_width=True):
         jump("练习", report.get("exercise_id") or st.session_state.exercise_id)
