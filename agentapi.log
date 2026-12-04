@@ -1,0 +1,17 @@
+﻿streamlit.exe : 2026-12-04 16:39:50.004 Uvicorn server started on 127.0.0.1:8765
+所在位置 行:4 字符: 1
++ & 'D:\AIp\ASQLBox\.venv\Scripts\streamlit.exe' run app.py --server.he ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-04 16:3... 127.0.0.1:8765:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+  You can now view your Streamlit app in your browser.
+
+  URL: http://127.0.0.1:8765
+
+2026-12-04 16:40:26.737 Please replace `use_container_width` with `width`.
+
+`use_container_width` will be removed after 2025-12-31.
+
+For `use_container_width=True`, use `width='stretch'`. For `use_container_width=False`, use `width='content'`.

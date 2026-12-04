@@ -464,7 +464,7 @@ def page_practice() -> None:
             chats.append({"role": "assistant", "content": reply.get("reply", "")})
             st.rerun()
 
-        if st.button("🧭 看 Agent 怎么想的（工具调用轨迹）", key=f"trace_{exercise_id}", use_container_width=True):
+        if st.button("🧭 看 Agent 怎么想的（工具调用轨迹）", key=f"trace_btn_{exercise_id}", use_container_width=True):
             try:
                 trace_result = api.agent_trace(
                     goal="帮我定位这道题的错误并给下一步建议",
@@ -472,11 +472,11 @@ def page_practice() -> None:
                     sql=st.session_state.get("last_sql") or None,
                     dataset=data.get("dataset", "shop"),
                 )
-                st.session_state[f"trace_{exercise_id}"] = trace_result
+                st.session_state[f"trace_data_{exercise_id}"] = trace_result
             except api.ApiError as exc:
                 st.warning(str(exc))
 
-        trace_result = st.session_state.get(f"trace_{exercise_id}")
+        trace_result = st.session_state.get(f"trace_data_{exercise_id}")
         if trace_result:
             st.caption(f"规划器：{trace_result.get('planner')} · {trace_result.get('steps')} 步")
             st.success(trace_result.get("answer", ""))
