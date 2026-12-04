@@ -94,7 +94,11 @@ def sidebar() -> None:
         try:
             m = api.mastery(st.session_state.user_id)
             st.progress(m["mastery"] / 100, text=f"SQL 掌握度 {m['mastery']}%")
-            st.caption(f"做过 {m['attempted']} 题 · 正确率 {int(m['accuracy'] * 100)}%")
+            st.caption(
+                f"正确率 {int(m['accuracy'] * 100)}% · 完成 {m['attempted']}/{m['total']} 题"
+                f"（{m.get('practice_pct', 0)}%）"
+            )
+            st.caption("掌握度 = 60% 正确率下界 + 40% 练习完成率")
             if m.get("note"):
                 st.caption(m["note"])
         except api.ApiError:

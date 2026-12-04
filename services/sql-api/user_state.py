@@ -65,14 +65,19 @@ def mastery(user_id: str, total: int) -> dict:
         lower = max(0.0, (center - margin) / denom)
     else:
         lower = 0.0
-    score = round(100 * (0.8 * lower + 0.2 * coverage))
+    score = round(100 * (0.6 * lower + 0.4 * coverage))
     return {
         "mastery": score,
         "accuracy": round(accuracy, 3),
         "coverage": round(coverage, 3),
+        "practice_pct": round(100 * coverage, 1),
         "attempted": attempted,
         "solved": solved,
         "total": total,
+        "components": {
+            "accuracy_lower": round(lower, 3),
+            "practice_pct": round(100 * coverage, 1),
+        },
         "confidence": "low" if attempted < 10 else "ok",
         "note": "样本较少，先多做几题再看得分" if attempted < 10 else "",
     }

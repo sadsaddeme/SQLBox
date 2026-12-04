@@ -118,6 +118,7 @@ def test_mastery_is_conservative_on_small_sample():
     mastery = client.get("/api/user/mastery", params={"user_id": user}).json()
     assert mastery["attempted"] == 1
     assert mastery["mastery"] < 30
+    assert mastery["practice_pct"] > 0
     assert mastery["note"]
 
 
