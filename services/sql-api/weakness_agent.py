@@ -122,7 +122,7 @@ def generate(user_id: str) -> dict | None:
         exercises.register(ex, result)
         import generated_store
 
-        generated_store.save(ex)
+        generated_store.save(ex, owner=user_id)
         return {
             "id": ex.id,
             "question": question,

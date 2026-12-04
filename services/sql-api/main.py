@@ -102,13 +102,18 @@ class ReviewIn(BaseModel):
 # ---------- 基础 ----------
 
 
+def _curated_count() -> int:
+    """公开题库数量：不含查缺补漏的私有生成题。"""
+    return sum(1 for e in _EXERCISES if not e.id.startswith("weak_"))
+
+
 @app.get("/api/health")
 def health() -> dict:
     from datasets import DATASETS
 
     return {
         "status": "ok",
-        "exercises": len(_EXERCISES),
+        "exercises": _curated_count(),
         "interview": len(_INTERVIEW),
         "datasets": [{"key": k, "label": v["label"]} for k, v in DATASETS.items()],
         "llm": "configured" if llm.enabled() else "absent",
@@ -137,7 +142,7 @@ def preview(limit: int = 5, dataset: str = "shop") -> dict:
 @app.get("/api/exercises")
 def list_exercises() -> dict:
     return {
-        "total": len(_EXERCISES),
+        "total": _curated_count(),
         "items": [
             {"id": e.id, "topic": e.topic, "difficulty": e.difficulty, "dataset": e.dataset}
             for e in _EXERCISES
@@ -327,6 +332,66 @@ def weakness_generate(body: WeaknessIn) -> dict:
     return {"ok": True, **item}
 
 
+class WeaknessSubmitIn(BaseModel):
+    user_id: str
+    question_id: str
+    sql: str = ""
+    elapsed_s: float = 0.0
+
+
+class WeaknessSolutionIn(BaseModel):
+    user_id: str
+    question_id: str
+
+
+@app.post("/api/weakness/submit")
+def weakness_submit(body: WeaknessSubmitIn) -> dict:
+    """查缺补漏的题：私有、即时可答，用面试的四维评分。"""
+    import generated_store
+
+    if not generated_store.owner_of(body.question_id):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="题目不存在")
+    if generated_store.owner_of(body.question_id) != body.user_id:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=403, detail="这是别人的私有题")
+
+    ex = exercises.get(body.question_id)
+    report = interview.submit(
+        body.question_id,
+        body.sql,
+        body.elapsed_s,
+        question={
+            "id": ex.id,
+            "question": ex.question,
+            "topic": ex.topic,
+            "difficulty": ex.difficulty,
+            "reference_sql": ex.reference_sql,
+            "dataset": ex.dataset,
+        },
+        expected=exercises.expected(ex.id),
+    )
+    report.pop("reference_sql", None)
+    user_state.record_attempt(body.user_id, body.question_id, bool(report.get("match")))
+    if not report.get("match"):
+        user_state.record_wrong(body.user_id, body.question_id, body.sql)
+    return report
+
+
+@app.post("/api/weakness/solution")
+def weakness_solution(body: WeaknessSolutionIn) -> dict:
+    import generated_store
+
+    if generated_store.owner_of(body.question_id) != body.user_id:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="题目不存在或不属于你")
+    ex = exercises.get(body.question_id)
+    return {"ok": True, "sql": ex.reference_sql}
+
+
 class PlanIn(BaseModel):
     user_id: str
     message: str = ""
@@ -346,7 +411,7 @@ def user_wrong(user_id: str) -> dict:
 
 @app.get("/api/user/mastery")
 def user_mastery(user_id: str) -> dict:
-    return user_state.mastery(user_id, len(_EXERCISES))
+    return user_state.mastery(user_id, _curated_count())
 
 
 @app.post("/api/user/wrong/clear")
@@ -365,27 +430,13 @@ def interview_start(body: InterviewStartIn) -> dict:
 
 @app.post("/api/interview/generate")
 def interview_generate(body: "GenerateIn | None" = None) -> dict:
-    """出题 agent：优先按用户错题/收藏生成同考点变式。"""
-    import time
-
-    user_id = body.user_id if body else None
-    item = question_agent.generate(user_id)
-    if not item:
-        return {"ok": False, "error": {"type": "generate_failed", "message": "生成失败，再试一次。"}}
+    """AI 出题已收敛到「查缺补漏」；正式面试只抽人工审过的题。"""
     return {
-        "ok": True,
-        "exercise_id": item["id"],
-        "question": item["question"],
-        "topic": item["topic"],
-        "difficulty": item["difficulty"],
-        "dataset": item.get("dataset", "shop"),
-        "reason": item.get("reason", ""),
-        "schema": sandbox.schema_summary(item.get("dataset", "shop")),
-        "time_limit_s": interview.TIME_LIMIT_S,
-        "started_at": time.time(),
-        "total_score": 100,
-        "pass_score": interview.PASS_SCORE,
-        "generated": True,
+        "ok": False,
+        "error": {
+            "type": "moved",
+            "message": "AI 出题已移到「查缺补漏」，正式面试只使用已审核的题目。",
+        },
     }
 
 

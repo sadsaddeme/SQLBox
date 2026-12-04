@@ -240,14 +240,16 @@ def review(reports: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def submit(question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
-    generated = question_agent.get(question_id)
-    if generated:
-        question = generated
-        expected = generated["expected"]
-    else:
-        question = get(question_id)
-        expected = _expected[question_id]
+def submit(question_id: str, sql: str, elapsed_s: float = 0.0,
+           question: dict | None = None, expected: dict | None = None) -> dict:
+    if question is None:
+        generated = question_agent.get(question_id)
+        if generated:
+            question = generated
+            expected = generated["expected"]
+        else:
+            question = get(question_id)
+            expected = _expected[question_id]
 
     if not sql or not sql.strip():
         return {

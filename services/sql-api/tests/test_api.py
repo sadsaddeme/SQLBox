@@ -64,6 +64,38 @@ def test_agent_trace_metrics():
     assert all("ms" in step for step in data["trace"])
 
 
+def test_weakness_private_flow():
+    gen = client.post("/api/weakness/generate", json={"user_id": "weak-a"}).json()
+    assert gen["ok"] is True
+    qid = gen["id"]
+
+    report = client.post(
+        "/api/weakness/submit",
+        json={"user_id": "weak-a", "question_id": qid, "sql": "SELECT 1"},
+    ).json()
+    assert "reference_sql" not in report
+    assert report["score"] < 60
+    assert set(report["breakdown"]) == {"correctness", "efficiency", "expression", "edge"}
+
+    other = client.post(
+        "/api/weakness/submit",
+        json={"user_id": "weak-b", "question_id": qid, "sql": "SELECT 1"},
+    )
+    assert other.status_code == 403
+
+    solution = client.post(
+        "/api/weakness/solution",
+        json={"user_id": "weak-a", "question_id": qid},
+    ).json()
+    assert solution["sql"]
+
+
+def test_interview_generate_is_disabled():
+    data = client.post("/api/interview/generate", json={}).json()
+    assert data["ok"] is False
+    assert data["error"]["type"] == "moved"
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]

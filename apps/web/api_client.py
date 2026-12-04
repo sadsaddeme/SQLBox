@@ -163,3 +163,14 @@ def interview_submit(exercise_id: str, sql: str, elapsed_s: float, user_id: str 
     if user_id:
         payload["user_id"] = user_id
     return post("/api/interview/submit", payload)
+
+
+def weakness_submit(user_id: str, question_id: str, sql: str, elapsed_s: float = 0.0) -> dict:
+    return post(
+        "/api/weakness/submit",
+        {"user_id": user_id, "question_id": question_id, "sql": sql, "elapsed_s": elapsed_s},
+    )
+
+
+def weakness_solution(user_id: str, question_id: str) -> dict:
+    return post("/api/weakness/solution", {"user_id": user_id, "question_id": question_id})

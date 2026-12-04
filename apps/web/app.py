@@ -34,6 +34,9 @@ defaults = {
     "practice_chats": {},
     "plan_messages": [],
     "weakness": None,
+    "weakness_report": None,
+    "weakness_sql": "",
+    "weakness_solution": None,
     "iv_phase": "idle",
     "iv_data": None,
     "iv_started_at": 0.0,
@@ -549,27 +552,60 @@ def page_chat() -> None:
 
 
 def page_weakness() -> None:
-    st.subheader("查缺补漏 · 综合题")
+    st.subheader("查缺补漏 · 私有综合题")
     uid = st.session_state.user_id
     wrong = api.wrong_list(uid)
     favs = api.favorite_items(uid)
     top = st.columns(2)
     top[0].metric("错题", len(wrong))
     top[1].metric("收藏", len(favs))
-    st.caption("把错题/收藏涉及的考点综合起来，用现有数据集现场生成一道综合题。")
+    st.caption("根据你的错题/收藏现场出题，只有你能看到；答完用面试的四维评分。")
 
     if st.button("生成一道综合题", type="primary"):
         st.session_state.weakness = api.weakness_generate(uid)
+        st.session_state.weakness_report = None
+        st.session_state.weakness_sql = ""
 
     item = st.session_state.get("weakness") or {}
-    if item.get("ok"):
-        st.info(f"生成依据：{item.get('reason')}")
-        st.markdown(f"### {item.get('question')}")
-        st.caption(f"数据集：{item.get('dataset')} · 4 星 · 考点：{item.get('topic')}")
-        if st.button("去练习这道题"):
-            jump("练习", item["id"])
-    elif item:
-        st.warning((item.get("error") or {}).get("message", "生成失败"))
+    if not item.get("ok"):
+        if item:
+            st.warning((item.get("error") or {}).get("message", "生成失败"))
+        return
+
+    qid = item["id"]
+    st.info(f"生成依据：{item.get('reason')}")
+    st.markdown(f"### {item.get('question')}")
+    st.caption(f"数据集：{item.get('dataset')} · 4 星 · 考点：{item.get('topic')} · 私有题（未公开）")
+
+    sql = st.text_area("你的 SQL", height=200, key=f"weak_sql_{qid}", placeholder="SELECT ...")
+    if st.button("提交评分", type="primary"):
+        if not sql.strip():
+            st.warning("先写一句 SQL。")
+        else:
+            st.session_state.weakness_report = api.weakness_submit(uid, qid, sql)
+            st.session_state.weakness_sql = sql
+
+    report = st.session_state.get("weakness_report") or {}
+    if report:
+        cols = st.columns(4)
+        cols[0].metric("总分", f"{report.get('score', 0)} / 100")
+        breakdown = report.get("breakdown") or {}
+        cols[1].metric("正确性", f"{breakdown.get('correctness', 0)} / 40")
+        cols[2].metric("效率", f"{breakdown.get('efficiency', 0)} / 20")
+        cols[3].metric("表达", f"{breakdown.get('expression', 0)} / 20")
+        st.progress(breakdown.get("edge", 0) / 20, text=f"边界 {breakdown.get('edge', 0)} / 20")
+        if report.get("match"):
+            st.success("结果匹配，这题通过。")
+        else:
+            st.warning((report.get("error") or {}).get("message") or "结果不匹配，看下面的评语。")
+        for note in (report.get("notes") or {}).values():
+            if note:
+                st.caption(f"· {note}")
+        if st.button("看参考答案"):
+            st.session_state.weakness_solution = api.weakness_solution(uid, qid)
+        solution = st.session_state.get("weakness_solution") or {}
+        if solution.get("sql"):
+            st.code(solution["sql"], language="sql")
 
 
 def page_mine() -> None:
@@ -655,27 +691,17 @@ def page_interview() -> None:
             """
 - 题库 **61 道，全部是困难题**（3–4 星，与练习不重复）
 - **一场面试 = 困难题随机 3 道**，限时 30 分钟
-- 也可以让 **出题 agent 按你的错题/收藏生成同考点变式**
+- 只使用人工审过的题；AI 出题在「查缺补漏」里
 - 评分：正确性 40 / 效率 20 / 表达 20 / 边界 20
 """
         )
-        actions = st.columns(2)
-        if actions[0].button("开始面试（3 道困难题）", type="primary", use_container_width=True):
+        if st.button("开始面试（3 道困难题）", type="primary", use_container_width=True):
             st.session_state.iv_data = api.interview_round_start()
             st.session_state.iv_started_at = time.time()
             for key in [k for k in st.session_state if k.startswith("saved_")]:
                 del st.session_state[key]
             st.session_state.iv_phase = "running"
             st.rerun()
-        if actions[1].button("🤖 按我的错题生成一道", use_container_width=True):
-            generated = api.interview_generate(st.session_state.get("user_id"))
-            if generated.get("ok"):
-                st.session_state.iv_data = generated
-                st.session_state.iv_started_at = time.time()
-                st.session_state.iv_phase = "running"
-                st.rerun()
-            else:
-                st.warning((generated.get("error") or {}).get("message", "生成失败，再试一次。"))
         return
 
     if phase == "running":

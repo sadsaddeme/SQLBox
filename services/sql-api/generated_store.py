@@ -1,4 +1,4 @@
-"""查缺补漏生成题的持久化：重启后仍能被错题/收藏引用。"""
+"""查缺补漏生成题的持久化：按用户隔离，重启后仍能打开。"""
 from __future__ import annotations
 
 import json
@@ -8,7 +8,7 @@ DATA = Path(__file__).resolve().parent / "data"
 PATH = DATA / "generated.json"
 
 
-def save(exercise) -> None:
+def save(exercise, owner: str = "") -> None:
     items = load_raw()
     items = [i for i in items if i["id"] != exercise.id]
     items.append({
@@ -20,8 +20,9 @@ def save(exercise) -> None:
         "hints": exercise.hints,
         "order_matters": exercise.order_matters,
         "dataset": exercise.dataset,
+        "owner": owner,
     })
-    PATH.write_text(json.dumps({"items": items[-200:]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    PATH.write_text(json.dumps({"items": items[-300:]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def load_raw() -> list[dict]:
@@ -31,6 +32,13 @@ def load_raw() -> list[dict]:
         return json.loads(PATH.read_text(encoding="utf-8")).get("items", [])
     except Exception:  # noqa: BLE001
         return []
+
+
+def owner_of(question_id: str) -> str:
+    for item in load_raw():
+        if item["id"] == question_id:
+            return item.get("owner", "")
+    return ""
 
 
 def load_into_registry() -> int:
