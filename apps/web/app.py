@@ -37,6 +37,7 @@ defaults = {
     "weakness_report": None,
     "weakness_sql": "",
     "weakness_solution": None,
+    "weakness_run": None,
     "iv_phase": "idle",
     "iv_data": None,
     "iv_started_at": 0.0,
@@ -94,6 +95,8 @@ def sidebar() -> None:
             m = api.mastery(st.session_state.user_id)
             st.progress(m["mastery"] / 100, text=f"SQL 掌握度 {m['mastery']}%")
             st.caption(f"做过 {m['attempted']} 题 · 正确率 {int(m['accuracy'] * 100)}%")
+            if m.get("note"):
+                st.caption(m["note"])
         except api.ApiError:
             st.caption("掌握度暂不可用")
         info = st.session_state.get("api_info") or {}
@@ -173,7 +176,7 @@ def page_course() -> None:
 
     with right:
         st.markdown("#### ② 示例 SQL")
-        st.code(section["sql"], language="sql")
+        st.code(section["sql"], language="sql", wrap_lines=True)
 
         st.markdown("#### ③ 运行结果")
         result = _course_result(section["sql"], dataset)
@@ -565,6 +568,8 @@ def page_weakness() -> None:
         st.session_state.weakness = api.weakness_generate(uid)
         st.session_state.weakness_report = None
         st.session_state.weakness_sql = ""
+        st.session_state.weakness_run = None
+        st.session_state.weakness_solution = None
 
     item = st.session_state.get("weakness") or {}
     if not item.get("ok"):
@@ -596,8 +601,18 @@ def page_weakness() -> None:
             st.code(item.get("schema", ""), language="text")
     with right:
         st.markdown("#### 📈 你的结果概览")
+        run_now = st.session_state.get("weakness_run") or {}
         rep_now = st.session_state.get("weakness_report") or {}
-        if rep_now.get("columns"):
+        if run_now.get("columns"):
+            st.caption(
+                f"运行结果：{run_now.get('row_count', 0)} 行 · {run_now.get('elapsed_ms', 0)} ms（未评分）"
+            )
+            st.dataframe(
+                pd.DataFrame(run_now.get("rows") or [], columns=run_now["columns"]).fillna("—"),
+                hide_index=True,
+                height=200,
+            )
+        elif rep_now.get("columns"):
             st.caption(
                 f"{rep_now.get('row_count', 0)} 行 · 期望 {rep_now.get('expected_row_count', '?')} 行"
             )
@@ -607,16 +622,28 @@ def page_weakness() -> None:
                 height=200,
             )
         else:
-            st.caption("提交后显示执行结果。")
+            st.caption("点「运行」看结果，或「提交评分」让 AI 评分。")
 
     sql = st.text_area("你的 SQL", height=200, key=f"weak_sql_{qid}", placeholder="SELECT ...")
-    if st.button("提交评分", type="primary"):
+    action = st.columns([1, 1, 3])
+    if action[0].button("运行", key=f"weak_run_{qid}"):
+        if not sql.strip():
+            st.warning("先写一句 SQL。")
+        else:
+            try:
+                st.session_state.weakness_run = api.run_sql(sql, item.get("dataset", "shop"))
+                st.session_state.weakness_report = None
+                st.rerun()
+            except api.ApiError as exc:
+                st.warning(str(exc))
+    if action[1].button("提交评分", type="primary"):
         if not sql.strip():
             st.warning("先写一句 SQL。")
         else:
             st.session_state.weakness_report = api.weakness_submit(uid, qid, sql)
             st.session_state.weakness_sql = sql
             st.session_state.weakness_solution = None
+            st.session_state.weakness_run = None
             st.rerun()
 
     report = st.session_state.get("weakness_report") or {}
@@ -639,13 +666,22 @@ def page_weakness() -> None:
             st.session_state.weakness_solution = api.weakness_solution(uid, qid)
         solution = st.session_state.get("weakness_solution") or {}
         if solution.get("sql"):
-            st.code(solution["sql"], language="sql")
+            st.code(solution["sql"], language="sql", wrap_lines=True)
         if st.button("举报这题（题目有歧义/答案不对）", key=f"report_{qid}"):
             result = api.weakness_report(uid, qid, "用户举报")
             if result.get("hidden"):
                 st.warning("这道题已被多人举报，已隐藏。")
             else:
                 st.toast("已记录举报，感谢反馈")
+
+
+def _item_label(item: dict, limit: int = 22) -> str:
+    topic = item.get("topic") or "未分类"
+    question = (item.get("question") or "").strip()
+    if not question:
+        return f"{topic} · {item['exercise_id']}"
+    short = question[:limit] + ("…" if len(question) > limit else "")
+    return f"{topic} · {short}"
 
 
 def page_mine() -> None:
@@ -659,13 +695,16 @@ def page_mine() -> None:
             st.caption("还没有收藏。练习页右上角点「☆ 收藏」。")
         for item in items:
             eid = item["exercise_id"]
-            with st.expander(f"{eid}"):
+            title = _item_label(item)
+            if not item.get("available", True):
+                title += "（已下架）"
+            with st.expander(f"{title}"):
                 note = st.text_input("收藏理由", value=item.get("note", ""), key=f"note_{eid}")
                 cols = st.columns(3)
                 if cols[0].button("保存理由", key=f"save_{eid}"):
                     api.set_note(uid, eid, note)
                     st.toast("已保存")
-                if cols[1].button("去练习", key=f"go_{eid}"):
+                if cols[1].button("去练习", key=f"go_{eid}", disabled=not item.get("available", True)):
                     jump("练习", eid)
                 if cols[2].button("取消收藏", key=f"unfav_{eid}"):
                     api.favorite_toggle(uid, eid)
@@ -677,9 +716,12 @@ def page_mine() -> None:
             st.caption("错题集是空的。做错会自动进来，做对自动移出。")
         for item in wrong:
             eid = item["exercise_id"]
-            row = st.columns([3, 1, 1])
-            row[0].markdown(f"**{eid}** · 错 {item['times']} 次")
-            if row[1].button("去练习", key=f"wgo_{eid}"):
+            title = _item_label(item)
+            if not item.get("available", True):
+                title += "（已下架）"
+            row = st.columns([4, 1, 1])
+            row[0].markdown(f"**{title}** · 错 {item['times']} 次")
+            if row[1].button("去练习", key=f"wgo_{eid}", disabled=not item.get("available", True)):
                 jump("练习", eid)
             if row[2].button("移除", key=f"wrm_{eid}"):
                 api.wrong_clear(uid, eid)
@@ -729,7 +771,7 @@ def _single_report(report: dict) -> None:
             height=180,
         )
     with st.expander("📖 参考答案"):
-        st.code(report.get("reference_sql", ""), language="sql")
+        st.code(report.get("reference_sql", ""), language="sql", wrap_lines=True)
 
 
 def page_interview() -> None:

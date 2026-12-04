@@ -54,7 +54,18 @@ def mastery(user_id: str, total: int) -> dict:
     solved = sum(1 for status, _ in rows if status == "solved")
     accuracy = solved / attempted if attempted else 0.0
     coverage = min(1.0, attempted / total) if total else 0.0
-    score = round(100 * (0.6 * accuracy + 0.4 * coverage))
+
+    # Wilson 下界：样本越少，掌握度越保守（做 1 题不会直接 60%）
+    z = 1.96
+    if attempted:
+        phat = accuracy
+        denom = 1 + z * z / attempted
+        center = phat + z * z / (2 * attempted)
+        margin = z * ((phat * (1 - phat) / attempted + z * z / (4 * attempted * attempted)) ** 0.5)
+        lower = max(0.0, (center - margin) / denom)
+    else:
+        lower = 0.0
+    score = round(100 * (0.8 * lower + 0.2 * coverage))
     return {
         "mastery": score,
         "accuracy": round(accuracy, 3),
@@ -62,6 +73,8 @@ def mastery(user_id: str, total: int) -> dict:
         "attempted": attempted,
         "solved": solved,
         "total": total,
+        "confidence": "low" if attempted < 10 else "ok",
+        "note": "样本较少，先多做几题再看得分" if attempted < 10 else "",
     }
 
 

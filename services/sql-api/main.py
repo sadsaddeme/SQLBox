@@ -201,7 +201,12 @@ def execute(body: ExecuteIn) -> dict:
 
 @app.post("/api/agent/start")
 def agent_start(body: AgentStartIn) -> dict:
-    return coach.start(body.session_id, body.exercise_id)
+    try:
+        return coach.start(body.session_id, body.exercise_id)
+    except KeyError as exc:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="题目不存在或已下架") from exc
 
 
 @app.post("/api/agent/submit")
@@ -325,7 +330,21 @@ def user_favorite(body: FavoriteIn) -> dict:
 
 @app.get("/api/user/favorites")
 def user_favorites(user_id: str) -> dict:
-    return {"items": user_state.favorite_items(user_id)}
+    items = []
+    for item in user_state.favorite_items(user_id):
+        entry = dict(item)
+        try:
+            ex = exercises.get(item["exercise_id"])
+            entry.update({
+                "topic": ex.topic,
+                "dataset": ex.dataset,
+                "question": ex.question[:60],
+                "available": True,
+            })
+        except KeyError:
+            entry.update({"topic": "", "dataset": "", "question": "", "available": False})
+        items.append(entry)
+    return {"items": items}
 
 
 @app.post("/api/user/note")
@@ -462,7 +481,21 @@ def plan_chat(body: PlanIn) -> dict:
 
 @app.get("/api/user/wrong")
 def user_wrong(user_id: str) -> dict:
-    return {"items": user_state.list_wrong(user_id)}
+    items = []
+    for item in user_state.list_wrong(user_id):
+        entry = dict(item)
+        try:
+            ex = exercises.get(item["exercise_id"])
+            entry.update({
+                "topic": ex.topic,
+                "dataset": ex.dataset,
+                "question": ex.question[:60],
+                "available": True,
+            })
+        except KeyError:
+            entry.update({"topic": "", "dataset": "", "question": "", "available": False})
+        items.append(entry)
+    return {"items": items}
 
 
 @app.get("/api/user/mastery")

@@ -106,6 +106,33 @@ def test_wiki_search_and_stats():
     assert stats["cards"] >= 50
 
 
+def test_mastery_is_conservative_on_small_sample():
+    user = "mastery-new"
+    client.post("/api/agent/start", json={"session_id": "m1", "exercise_id": "select_01"})
+    result = client.post(
+        "/api/agent/submit",
+        json={"session_id": "m1", "sql": "SELECT name, city FROM users;", "user_id": user},
+    ).json()
+    assert result["match"] is True
+
+    mastery = client.get("/api/user/mastery", params={"user_id": user}).json()
+    assert mastery["attempted"] == 1
+    assert mastery["mastery"] < 30
+    assert mastery["note"]
+
+
+def test_wrong_items_have_topic_and_question():
+    user = "wrong-meta"
+    client.post("/api/agent/start", json={"session_id": "w1", "exercise_id": "join_03"})
+    client.post("/api/agent/submit", json={"session_id": "w1", "sql": "SELECT 1", "user_id": user})
+
+    items = client.get("/api/user/wrong", params={"user_id": user}).json()["items"]
+    assert items
+    assert items[0]["topic"]
+    assert items[0]["question"]
+    assert items[0]["available"] is True
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]
