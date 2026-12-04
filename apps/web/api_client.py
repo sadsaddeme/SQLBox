@@ -174,3 +174,10 @@ def weakness_submit(user_id: str, question_id: str, sql: str, elapsed_s: float =
 
 def weakness_solution(user_id: str, question_id: str) -> dict:
     return post("/api/weakness/solution", {"user_id": user_id, "question_id": question_id})
+
+
+def weakness_report(user_id: str, question_id: str, reason: str = "") -> dict:
+    return post(
+        "/api/weakness/report",
+        {"user_id": user_id, "question_id": question_id, "reason": reason},
+    )

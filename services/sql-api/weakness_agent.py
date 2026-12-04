@@ -129,6 +129,7 @@ def generate(user_id: str) -> dict | None:
             "topic": topics,
             "difficulty": 4,
             "dataset": dataset,
+            "schema": sandbox.schema_summary(dataset),
             "reason": reason,
         }
     return None

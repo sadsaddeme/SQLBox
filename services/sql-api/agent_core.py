@@ -46,6 +46,14 @@ TOOLS: dict[str, dict] = {
         "description": "按当前提示等级取一条提示（1 概念 / 2 方向 / 3 答案）",
         "parameters": {"type": "object", "properties": {}},
     },
+    "search_wiki": {
+        "description": "检索课程/数据集/错误知识卡（RAG），返回带卡片 id 的片段，用于引用",
+        "parameters": {
+            "type": "object",
+            "properties": {"query": {"type": "string", "description": "要查的概念或报错"}},
+            "required": ["query"],
+        },
+    },
 }
 
 
@@ -103,6 +111,11 @@ def call_tool(name: str, args: dict, ctx: dict) -> dict:
             ex = exercises.get(ctx["exercise_id"])
             level = max(1, min(int(ctx.get("hint_level", 1)), 3))
             return {"ok": True, "level": level, "hint": ex.hints[level - 1]}
+        if name == "search_wiki":
+            import wiki_agent
+
+            hits = wiki_agent.search(str(args.get("query", "")), 3)
+            return {"ok": True, "hits": hits, "citations": wiki_agent.citations(hits)}
         return {"ok": False, "error": f"unknown tool: {name}"}
     except sandbox.SandboxError as exc:
         return {"ok": False, "error": f"{exc.type}: {exc.message}"}

@@ -577,6 +577,38 @@ def page_weakness() -> None:
     st.markdown(f"### {item.get('question')}")
     st.caption(f"数据集：{item.get('dataset')} · 4 星 · 考点：{item.get('topic')} · 私有题（未公开）")
 
+    left, right = st.columns(2, gap="large")
+    with left:
+        st.markdown(f"#### 📊 数据预览 · {item.get('dataset', 'shop')}")
+        preview = _preview(item.get("dataset", "shop"))
+        if preview:
+            tabs = st.tabs(list(preview.keys()))
+            for tab, name in zip(tabs, preview.keys()):
+                with tab:
+                    st.dataframe(
+                        pd.DataFrame(preview[name]["rows"], columns=preview[name]["columns"]).fillna("—"),
+                        hide_index=True,
+                        height=200,
+                    )
+        else:
+            st.caption("数据未加载")
+        with st.expander("📋 表结构"):
+            st.code(item.get("schema", ""), language="text")
+    with right:
+        st.markdown("#### 📈 你的结果概览")
+        rep_now = st.session_state.get("weakness_report") or {}
+        if rep_now.get("columns"):
+            st.caption(
+                f"{rep_now.get('row_count', 0)} 行 · 期望 {rep_now.get('expected_row_count', '?')} 行"
+            )
+            st.dataframe(
+                pd.DataFrame(rep_now.get("rows") or [], columns=rep_now["columns"]).fillna("—"),
+                hide_index=True,
+                height=200,
+            )
+        else:
+            st.caption("提交后显示执行结果。")
+
     sql = st.text_area("你的 SQL", height=200, key=f"weak_sql_{qid}", placeholder="SELECT ...")
     if st.button("提交评分", type="primary"):
         if not sql.strip():
@@ -584,6 +616,8 @@ def page_weakness() -> None:
         else:
             st.session_state.weakness_report = api.weakness_submit(uid, qid, sql)
             st.session_state.weakness_sql = sql
+            st.session_state.weakness_solution = None
+            st.rerun()
 
     report = st.session_state.get("weakness_report") or {}
     if report:
@@ -606,6 +640,12 @@ def page_weakness() -> None:
         solution = st.session_state.get("weakness_solution") or {}
         if solution.get("sql"):
             st.code(solution["sql"], language="sql")
+        if st.button("举报这题（题目有歧义/答案不对）", key=f"report_{qid}"):
+            result = api.weakness_report(uid, qid, "用户举报")
+            if result.get("hidden"):
+                st.warning("这道题已被多人举报，已隐藏。")
+            else:
+                st.toast("已记录举报，感谢反馈")
 
 
 def page_mine() -> None:
@@ -678,6 +718,16 @@ def _single_report(report: dict) -> None:
         if notes.get(key):
             st.markdown(f"- **{label}**：{notes[key]}")
     st.info(f"建议回看：{report.get('suggest_section', '第 1 节')}")
+    if report.get("columns"):
+        st.markdown(
+            f"**你的结果** · {report.get('row_count', 0)} 行"
+            f"（期望 {report.get('expected_row_count', '?')} 行）"
+        )
+        st.dataframe(
+            pd.DataFrame(report.get("rows") or [], columns=report["columns"]).fillna("—"),
+            hide_index=True,
+            height=180,
+        )
     with st.expander("📖 参考答案"):
         st.code(report.get("reference_sql", ""), language="sql")
 
@@ -732,6 +782,21 @@ def page_interview() -> None:
                     )
                     with st.expander("📋 表结构"):
                         st.code(question.get("schema", data.get("schema", "")), language="text")
+                    with st.expander("📊 数据预览"):
+                        preview = _preview(question.get("dataset", "shop"))
+                        if preview:
+                            ptabs = st.tabs(list(preview.keys()))
+                            for ptab, pname in zip(ptabs, preview.keys()):
+                                with ptab:
+                                    st.dataframe(
+                                        pd.DataFrame(
+                                            preview[pname]["rows"], columns=preview[pname]["columns"]
+                                        ).fillna("—"),
+                                        hide_index=True,
+                                        height=200,
+                                    )
+                        else:
+                            st.caption("数据未加载")
 
                     save_col, hint_col = st.columns([1, 2])
                     if save_col.button("保存本题", key=f"save_{qid}", use_container_width=True):

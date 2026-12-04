@@ -1,0 +1,468 @@
+{
+  "cards": [
+    {
+      "id": "s1",
+      "type": "concept",
+      "title": "第 1 节 · SELECT 基础",
+      "topic": "SELECT 基础",
+      "dataset": "shop",
+      "body": "从表里挑出你要的列。\n\n**一句话**：SELECT 决定“看哪几列”，FROM 决定“从哪张表看”。\n\n```sql\nSELECT 列1, 列2 FROM 表名;\n```\n\n- 列名之间用逗号隔开；`*` 表示所有列；\n- 想改列名用 `AS`：`SELECT name AS 商品名 FROM products;`\n- 列太多时先只选两列，结果更清爽。\n\n**常见坑**：顺序是 `SELECT ... FROM ...`，不能反过来。"
+    },
+    {
+      "id": "s2",
+      "type": "concept",
+      "title": "第 2 节 · WHERE 过滤",
+      "topic": "WHERE 过滤",
+      "dataset": "shop",
+      "body": "只要满足条件的行。\n\n**一句话**：WHERE 决定“看哪些行”，写在 FROM 后面。\n\n```sql\nSELECT 列 FROM 表 WHERE 条件;\n```\n\n- 比较：`=`、`>`、`<`、`>=`、`<=`、`<>`（不等于）；\n- 文本要加单引号：`WHERE category = '电子'`；\n- 数字不要加引号：`WHERE amount >= 300`。\n\n**常见坑**：条件写错不会报错，只会返回空结果——先看数据长什么样。"
+    },
+    {
+      "id": "s3",
+      "type": "concept",
+      "title": "第 3 节 · IN / BETWEEN / LIKE",
+      "topic": "IN / BETWEEN / LIKE",
+      "dataset": "shop",
+      "body": "多个候选值、区间、模糊匹配。\n\n```sql\n-- 候选值\nSELECT name FROM products WHERE category IN ('办公', '家居');\n-- 区间（包含两端）\nSELECT name FROM orders WHERE amount BETWEEN 100 AND 300;\n-- 模糊匹配\nSELECT name FROM users WHERE name LIKE '王%';\n```\n\n- `IN` 比一长串 `OR` 好读；\n- `BETWEEN a AND b` 等于 `>= a AND <= b`；\n- `LIKE '王%'` 是“以王开头”，`'%王'` 是“以王结尾”。"
+    },
+    {
+      "id": "s4",
+      "type": "concept",
+      "title": "第 4 节 · DISTINCT 去重",
+      "topic": "DISTINCT 去重",
+      "dataset": "shop",
+      "body": "一行里重复的值，只留一个。\n\n**一句话**：`DISTINCT` 紧跟在 `SELECT` 后面，对结果行去重。\n\n```sql\nSELECT DISTINCT category FROM products;\n```\n\n- 只对“整行”去重：`SELECT DISTINCT category, price` 是两个字段的组合去重；\n- 想知道“有哪些类目”，就用它；\n- 数据量大时 `DISTINCT` 有开销，能先过滤就先生过。\n\n**常见坑**：`DISTINCT` 不是函数，不能写成 `DISTINCT(category)`。"
+    },
+    {
+      "id": "s5",
+      "type": "concept",
+      "title": "第 5 节 · NULL 与坑",
+      "topic": "NULL 与坑",
+      "dataset": "shop",
+      "body": "空值不是 0，也不是空字符串。\n\n**一句话**：NULL 表示“不知道 / 没填”，它和 0、`''` 都不一样。\n\n```sql\nSELECT name FROM users WHERE city IS NULL;\nSELECT name, COALESCE(city, '未填写') AS city FROM users;\n```\n\n- **不能用** `= NULL` 判断，结果永远不成立；\n- `COALESCE(x, 默认值)` 把 NULL 换成一个可读的值；\n- `NOT IN` 的候选里如果有 NULL，可能一行都匹配不上。\n\n**常见坑**：`WHERE city = ''` 找不到空值，因为 NULL 不等于空字符串。"
+    },
+    {
+      "id": "s6",
+      "type": "concept",
+      "title": "第 6 节 · ORDER BY 与 LIMIT",
+      "topic": "ORDER BY 与 LIMIT",
+      "dataset": "shop",
+      "body": "排序、取前几名。\n\n```sql\nSELECT name, category, price FROM products\nORDER BY category ASC, price DESC\nLIMIT 6;\n```\n\n- `DESC` 从大到小，`ASC` 从小到大（默认）；\n- 多个排序字段：前一个决定主顺序，后一个只在并列时生效；\n- 并列时加唯一字段（如 `id`）兜底，否则每次顺序可能不同；\n- `LIMIT n` 取前 n 行，永远写在最后。\n\n**常见坑**：只写 `ORDER BY price` 时，价格相同的行顺序是不确定的。"
+    },
+    {
+      "id": "s7",
+      "type": "concept",
+      "title": "第 7 节 · 聚合与 GROUP BY",
+      "topic": "聚合与 GROUP BY",
+      "dataset": "shop",
+      "body": "把多行压成一行：COUNT / SUM / AVG。\n\n**一句话**：GROUP BY 决定“按什么分组”，聚合函数决定“每组算什么”。\n\n```sql\nSELECT category, COUNT(*) AS cnt\nFROM products\nGROUP BY category;\n```\n\n- `COUNT(*)` 数行数，`SUM(x)` 求和，`AVG(x)` 求平均；\n- `GROUP BY` 之后的列，要么是分组列，要么是聚合结果；\n- 分组后想再排序，`ORDER BY` 写在 `GROUP BY` 后面。\n\n**常见坑**：`SELECT` 里出现非分组、非聚合的列，结果会不确定。"
+    },
+    {
+      "id": "s8",
+      "type": "concept",
+      "title": "第 8 节 · HAVING",
+      "topic": "HAVING",
+      "dataset": "shop",
+      "body": "分组之后再过滤。\n\n**一句话**：`WHERE` 过滤行，`HAVING` 过滤组。\n\n```sql\nSELECT category, COUNT(*) AS cnt\nFROM products\nGROUP BY category\nHAVING COUNT(*) >= 4;\n```\n\n- 顺序：`FROM → WHERE → GROUP BY → HAVING → ORDER BY`；\n- `HAVING` 里可以直接用聚合函数；\n- 能在 `WHERE` 过滤的，不要拖到 `HAVING`（性能更好）。\n\n**常见坑**：把聚合条件写进 `WHERE`，会报 “misuse of aggregate”。"
+    },
+    {
+      "id": "s9",
+      "type": "concept",
+      "title": "第 9 节 · JOIN 内连接",
+      "topic": "JOIN 内连接",
+      "dataset": "shop",
+      "body": "把两张表按关系拼起来。\n\n**一句话**：JOIN 用“两边的共同字段”把行接起来。\n\n```sql\nSELECT o.id, u.name, o.amount\nFROM orders o\nJOIN users u ON u.id = o.user_id\nWHERE u.city = '北京';\n```\n\n- `ON` 写连接条件，通常是“主键 = 外键”；\n- `INNER JOIN` 只保留两边都匹配的行（`JOIN` 默认就是它）；\n- 给表起别名（`users u`），写列时用 `u.name` 更清楚；\n- 连接后可以继续 `WHERE`、`GROUP BY`。\n\n**常见坑**：忘了写 `ON`，会变成笛卡尔积（行数爆炸）。"
+    },
+    {
+      "id": "s10",
+      "type": "concept",
+      "title": "第 10 节 · LEFT JOIN",
+      "topic": "LEFT JOIN",
+      "dataset": "shop",
+      "body": "保留左表全部行，右表没匹配的填 NULL。\n\n**一句话**：想找“没有对应记录”的行，用 LEFT JOIN。\n\n```sql\nSELECT u.city, COUNT(o.id) AS orders\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.city;\n```\n\n- 左表（users）每一行都保留；\n- 右表没匹配到时是 NULL，所以 `COUNT(o.id)` 会是 0（`COUNT(*)` 不会）；\n- 筛“没匹配的”用 `WHERE o.id IS NULL`。\n\n**常见坑**：把右表的过滤条件写在 `WHERE` 里，会把 NULL 行又过滤掉，等于变回 INNER JOIN。"
+    },
+    {
+      "id": "s11",
+      "type": "concept",
+      "title": "第 11 节 · 子查询入门",
+      "topic": "子查询入门",
+      "dataset": "shop",
+      "body": "把一条查询的结果，当成另一条查询的条件。\n\n**一句话**：子查询就是“括号里再写一条 SELECT”。\n\n```sql\nSELECT name FROM users\nWHERE id IN (SELECT user_id FROM orders WHERE amount > 500);\n```\n\n- 放在 `WHERE` 里，用括号包起来；\n- 返回单值的子查询可以直接比较：`WHERE price > (SELECT AVG(price) FROM products)`；\n- 返回多值的子查询配 `IN` 或 `NOT IN`；\n- 子查询能解决的，JOIN 大多也能解决，先选读得懂的写法。\n\n**常见坑**：子查询返回多行却用 `=` 比较，会报错或结果不对。"
+    },
+    {
+      "id": "s12",
+      "type": "concept",
+      "title": "第 12 节 · CASE WHEN 与常用函数",
+      "topic": "CASE WHEN 与常用函数",
+      "dataset": "shop",
+      "body": "在 SQL 里写 if/else，做分档和格式化。\n\n**一句话**：`CASE WHEN ... THEN ... ELSE ... END` 相当于 SQL 里的 if/else。\n\n```sql\nSELECT id, amount,\n       CASE WHEN amount >= 500 THEN '大额'\n            WHEN amount >= 200 THEN '中额'\n            ELSE '小额' END AS bucket\nFROM orders\nORDER BY id\nLIMIT 10;\n```\n\n- 条件从上往下判断，命中就停，所以大的写前面；\n- 常配合 `GROUP BY` 做分桶统计；\n- 常用函数：`ROUND(x, n)`、`substr(s, 1, 7)` 取月份、`COALESCE(x, 默认值)`。\n\n**常见坑**：忘了写 `END`，或者把 `ELSE` 写在 `WHEN` 前面。"
+    },
+    {
+      "id": "s13",
+      "type": "concept",
+      "title": "第 13 节 · 别名与计算列",
+      "topic": "别名与计算列",
+      "dataset": "shop",
+      "body": "SELECT 里可以直接算，再起个名字。\n\n**一句话**：SELECT 后面不只放列名，也可以放算式。\n\n```sql\nSELECT name, price, price * 2 AS double_price FROM products;\n```\n\n- `AS` 起别名，结果表的列名更可读；\n- 计算列不落库，只是查询时算出来；\n- 常用：加减乘除、字符串拼接（SQLite 用 `||`）。\n\n**常见坑**：别名的中文要加引号（`AS \"价格\"`），不然可能报错。"
+    },
+    {
+      "id": "s14",
+      "type": "concept",
+      "title": "第 14 节 · AND / OR / NOT",
+      "topic": "AND / OR / NOT",
+      "dataset": "shop",
+      "body": "组合条件，注意优先级。\n\n```sql\nSELECT name, city FROM users\nWHERE city = '北京' AND created_at >= '2024-01-01';\n\nSELECT id, amount FROM orders\nWHERE amount < 100 OR amount > 800;\n```\n\n- `AND` 两个都要满足，`OR` 满足一个即可；\n- `NOT` 取反：`WHERE NOT city = '北京'`；\n- **优先级**：`AND` 比 `OR` 高，混用时用括号写清楚。\n\n**常见坑**：`a OR b AND c` 实际是 `a OR (b AND c)`，不是 `(a OR b) AND c`。"
+    },
+    {
+      "id": "s15",
+      "type": "concept",
+      "title": "第 15 节 · LIMIT 与 OFFSET 分页",
+      "topic": "LIMIT 与 OFFSET 分页",
+      "dataset": "shop",
+      "body": "取一段，而不是从头取。\n\n```sql\nSELECT name, price FROM products\nORDER BY price DESC\nLIMIT 3 OFFSET 3;\n```\n\n- `LIMIT n` 取 n 行，`OFFSET k` 跳过前 k 行；\n- 分页公式：第 p 页、每页 n 条 → `LIMIT n OFFSET (p-1)*n`；\n- 没有 `ORDER BY` 时，`OFFSET` 的结果不稳定。\n\n**常见坑**：先排序再分页，否则翻页会出现重复或漏行。"
+    },
+    {
+      "id": "s16",
+      "type": "concept",
+      "title": "第 16 节 · 聚合函数",
+      "topic": "聚合函数",
+      "dataset": "shop",
+      "body": "COUNT / SUM / AVG / MAX / MIN。\n\n```sql\nSELECT COUNT(*) AS cnt, SUM(amount) AS total,\n       AVG(amount) AS avg_amount, MAX(amount) AS max_amount,\n       MIN(amount) AS min_amount\nFROM orders;\n```\n\n- 聚合把多行压成一行；\n- `COUNT(*)` 数行，`COUNT(列)` 忽略 NULL；\n- `SUM`/`AVG` 也忽略 NULL；\n- 想分组算，就配 `GROUP BY`。\n\n**常见坑**：`SELECT name, COUNT(*)` 而不分组，name 的值是不确定的。"
+    },
+    {
+      "id": "s17",
+      "type": "concept",
+      "title": "第 17 节 · 多表 JOIN",
+      "topic": "多表 JOIN",
+      "dataset": "shop",
+      "body": "三张表串起来。\n\n```sql\nSELECT o.id, p.name, oi.quantity\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.amount > 500\nORDER BY o.id;\n```\n\n- 每多一张表，就多一个 `JOIN ... ON ...`；\n- 连接顺序按关系走：订单 → 明细 → 商品；\n- 表多时别名必不可少，否则列名会撞。\n\n**常见坑**：漏掉一个连接条件，行数会成倍膨胀。"
+    },
+    {
+      "id": "s18",
+      "type": "concept",
+      "title": "第 18 节 · EXISTS / NOT EXISTS",
+      "topic": "EXISTS / NOT EXISTS",
+      "dataset": "shop",
+      "body": "只判断“有没有”，不关心具体行。\n\n```sql\nSELECT name FROM users u\nWHERE EXISTS (\n  SELECT 1 FROM orders o\n  WHERE o.user_id = u.id AND o.amount > 900\n);\n```\n\n- `EXISTS` 只关心子查询有没有结果，不返回数据；\n- `NOT EXISTS` 常用来找“没有对应记录”的行；\n- 比 `IN` 更适合大表和带关联条件的场景。\n\n**常见坑**：`NOT IN` 遇到 NULL 会“全军覆没”，`NOT EXISTS` 不会。"
+    },
+    {
+      "id": "s19",
+      "type": "concept",
+      "title": "第 19 节 · UNION / UNION ALL",
+      "topic": "UNION / UNION ALL",
+      "dataset": "shop",
+      "body": "把两个结果上下拼起来。\n\n```sql\nSELECT city FROM users WHERE city = '北京'\nUNION\nSELECT city FROM users WHERE city = '上海';\n```\n\n- `UNION` 会去重，`UNION ALL` 保留重复（更快）；\n- 两边的列数、类型要一致；\n- 只写一个 `ORDER BY`，放在最后。\n\n**常见坑**：以为 `UNION` 是左右拼接——左右拼是 `JOIN`。"
+    },
+    {
+      "id": "s20",
+      "type": "concept",
+      "title": "第 20 节 · 字符串函数",
+      "topic": "字符串函数",
+      "dataset": "shop",
+      "body": "截取、长度、拼接。\n\n```sql\nSELECT name, length(name) AS len, substr(name, 1, 1) AS first_char\nFROM users;\n```\n\n- `substr(s, 起始位置, 长度)`：位置从 1 开始；\n- `length(s)` 返回字符数；\n- `||` 拼接：`SELECT name || '（' || city || '）' FROM users;`；\n- `LIKE` 做模糊匹配，`%` 任意多个字符。\n\n**常见坑**：`substr` 的位置从 1 开始，不是 0。"
+    },
+    {
+      "id": "s21",
+      "type": "concept",
+      "title": "第 21 节 · 日期函数",
+      "topic": "日期函数",
+      "dataset": "shop",
+      "body": "算间隔、取月份。\n\n```sql\nSELECT id, created_at,\n       julianday(created_at) - julianday('2024-01-01') AS days_since\nFROM orders\nORDER BY id\nLIMIT 5;\n```\n\n- `substr(created_at,1,7)` 取 `YYYY-MM`；\n- `julianday(a) - julianday(b)` 得到相差天数；\n- 日期是字符串时，可以直接用 `>=`、`<` 比较。\n\n**常见坑**：日期格式不统一（`2024/1/5` 与 `2024-01-05`）会导致比较出错。"
+    },
+    {
+      "id": "s22",
+      "type": "concept",
+      "title": "第 22 节 · 窗口函数入门",
+      "topic": "窗口函数入门",
+      "dataset": "shop",
+      "body": "不折叠行，也能排名和累计。\n\n```sql\nSELECT id, amount,\n       ROW_NUMBER() OVER (ORDER BY amount DESC, id ASC) AS rn\nFROM orders\nLIMIT 5;\n```\n\n- `OVER (...)` 里写“按什么排/分组”；\n- `ROW_NUMBER()` 连续编号，`RANK()` 并列同名次；\n- `PARTITION BY` 相当于“分组内排名”；\n- 和 `GROUP BY` 不同：窗口函数**保留每一行**。\n\n**常见坑**：`ROW_NUMBER` 遇到并列不会同名次，要并列用 `RANK`/`DENSE_RANK`。"
+    },
+    {
+      "id": "s23",
+      "type": "concept",
+      "title": "第 23 节 · CTE（WITH）",
+      "topic": "CTE（WITH）",
+      "dataset": "shop",
+      "body": "把一段查询起个名字，后面接着用。\n\n```sql\nWITH t AS (\n  SELECT user_id, SUM(amount) AS total\n  FROM orders GROUP BY user_id\n)\nSELECT u.name, t.total\nFROM t JOIN users u ON u.id = t.user_id\nORDER BY t.total DESC\nLIMIT 5;\n```\n\n- `WITH 名字 AS (...)` 定义一个临时结果集；\n- 可以定义多个，用逗号隔开；\n- 复杂查询用 CTE 拆开，比嵌套子查询好读。\n\n**常见坑**：CTE 只在当前这条语句里有效，不是真的建了张表。"
+    },
+    {
+      "id": "s24",
+      "type": "concept",
+      "title": "第 24 节 · 综合案例",
+      "topic": "综合案例",
+      "dataset": "shop",
+      "body": "把前面学的串起来：分组 + 多指标 + 排序。\n\n```sql\nSELECT u.city,\n       COUNT(*) AS orders,\n       ROUND(AVG(o.amount), 2) AS aov\nFROM users u\nJOIN orders o ON o.user_id = u.id\nGROUP BY u.city\nORDER BY orders DESC, aov DESC;\n```\n\n这一节没有新语法，考的是**拆解问题的顺序**：\n\n1. 结果每行代表什么？（城市）\n2. 需要哪些指标？（订单数、客单价）\n3. 要连哪张表？（users + orders）\n4. 怎么排序？（订单数降序）\n\n面试题大多是这个套路：**先定义粒度，再选指标，最后排序**。"
+    },
+    {
+      "id": "s25",
+      "type": "concept",
+      "title": "第 25 节 · 常用内置函数总览",
+      "topic": "常用内置函数总览",
+      "dataset": "shop",
+      "body": "字符串、数值、日期，各有常用函数。\n\n**三类最常用**：\n\n| 类别 | 函数 | 用途 |\n|---|---|---|\n| 字符串 | `length`、`substr`、`upper`、`replace` | 长度、截取、大小写、替换 |\n| 数值 | `abs`、`round`、`cast` | 绝对值、四舍五入、类型转换 |\n| 日期 | `date`、`strftime`、`julianday` | 取日期、格式化、算天数差 |\n\n```sql\nSELECT name, upper(name), length(name), round(price * 1.1, 1)\nFROM products;\n```\n\n**注意**：SQLite 的函数和 MySQL 不完全一样（比如没有 `IFNULL`，用 `COALESCE`）。"
+    },
+    {
+      "id": "s26",
+      "type": "concept",
+      "title": "第 26 节 · 字符串函数进阶",
+      "topic": "字符串函数进阶",
+      "dataset": "shop",
+      "body": "拼接、替换、聚合拼接。\n\n```sql\nSELECT city, group_concat(name, '、') AS names\nFROM users\nGROUP BY city;\n```\n\n- `group_concat(列, 分隔符)`：把一组值拼成一个字符串；\n- `replace(字段, 旧, 新)`：替换子串；\n- `instr(字段, 子串)`：返回位置，找不到返回 0；\n- `||` 也能拼接：`name || '（' || city || '）'`。\n\n**业务里常见**：把明细拼成一行给人看、把城市名统一成英文。"
+    },
+    {
+      "id": "s27",
+      "type": "concept",
+      "title": "第 27 节 · 日期函数进阶",
+      "topic": "日期函数进阶",
+      "dataset": "shop",
+      "body": "格式化、取月初、算天数差。\n\n```sql\nSELECT id,\n       strftime('%Y-%m', created_at) AS ym,\n       strftime('%d', created_at)   AS day\nFROM orders;\n```\n\n- `strftime('%Y-%m', 日期)` 格式化；\n- `date(日期, 'start of month')` 取当月 1 号；\n- `julianday(a) - julianday(b)` 得到相差天数；\n- 按周/月汇总时，先格式化成对应粒度再 `GROUP BY`。\n\n**业务里常见**：日报、月报、留存计算，都从“把时间切成桶”开始。"
+    },
+    {
+      "id": "s28",
+      "type": "concept",
+      "title": "第 28 节 · 窗口函数进阶",
+      "topic": "窗口函数进阶",
+      "dataset": "shop",
+      "body": "LAG / LEAD / 累计 / 分区。\n\n```sql\nSELECT id, amount,\n       LAG(amount) OVER (ORDER BY id) AS prev,\n       amount - LAG(amount) OVER (ORDER BY id) AS delta\nFROM orders;\n```\n\n- `LAG` 取上一行，`LEAD` 取下一行；\n- `SUM(...) OVER (ORDER BY ...)` 做累计；\n- `PARTITION BY` 表示“在每个分组内算”；\n- 窗口函数不折叠行，适合做同比、环比、累计占比。\n\n**业务里常见**：环比增长率、累计 GMV、用户第 N 笔订单。"
+    },
+    {
+      "id": "s29",
+      "type": "concept",
+      "title": "第 29 节 · 业务指标：GMV / 客单价 / 复购率",
+      "topic": "业务指标：GMV / 客单价 / 复购率",
+      "dataset": "shop",
+      "body": "面试和工作中最常被问的三个指标。\n\n**三个指标的定义**\n\n- **GMV**：订单金额总和 `SUM(amount)`；\n- **客单价 AOV**：GMV ÷ 订单数 `AVG(amount)`；\n- **复购率**：下单 ≥2 次的用户 ÷ 下单用户数。\n\n```sql\nSELECT COUNT(*) AS orders, SUM(amount) AS gmv, ROUND(AVG(amount), 2) AS aov\nFROM orders;\n```\n\n复购率要先按用户聚合，再在外层算比例：\n\n```sql\nSELECT ROUND(1.0 * SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) / COUNT(*), 4)\nFROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id);\n```\n\n**坑**：复购率的分母是“下单用户”，不是“全部注册用户”。"
+    },
+    {
+      "id": "s30",
+      "type": "concept",
+      "title": "第 30 节 · 业务指标：留存与占比",
+      "topic": "业务指标：留存与占比",
+      "dataset": "shop",
+      "body": "次日留存怎么算，占比怎么算。\n\n**留存的标准写法**（以“首单后 30 天内复购”为例）：\n\n```sql\nWITH first AS (\n  SELECT user_id, MIN(created_at) AS f FROM orders GROUP BY user_id\n)\nSELECT COUNT(*) AS buyers,\n       SUM(CASE WHEN julianday(o.created_at) - julianday(f.f)\n                BETWEEN 1 AND 30 THEN 1 ELSE 0 END) AS repeat_30d\nFROM first f JOIN orders o ON o.user_id = f.user_id\nWHERE o.created_at > f.f;\n```\n\n**次日留存的通用套路**：\n\n1. 定义“活跃日”（这里是下单日）；\n2. 自连接：同一用户、日期差 = 1；\n3. 留存率 = 次日仍活跃的用户数 ÷ 当日活跃用户数。\n\n**占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。\n\n**说明**：当前数据每 3 天才有一笔订单，没有连续两天，所以演示用“30 日复购”，套路完全一样。"
+    },
+    {
+      "id": "s31",
+      "type": "concept",
+      "title": "第 31 节 · 用户分层（简化 RFM）",
+      "topic": "用户分层（简化 RFM）",
+      "dataset": "shop",
+      "body": "用三个维度给用户分组。\n\n**RFM 简化版**\n\n- **R**（Recency）：最近一次下单距今多少天；\n- **F**（Frequency）：下单次数；\n- **M**（Monetary）：累计金额。\n\n```sql\nSELECT u.name,\n       COUNT(*) AS freq,\n       SUM(o.amount) AS monetary,\n       CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency\nFROM users u JOIN orders o ON o.user_id = u.id\nGROUP BY u.id, u.name\nORDER BY monetary DESC;\n```\n\n拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。\n\n**业务里常见**：运营分层、精准触达；面试常问“怎么用 SQL 做用户分层”。"
+    },
+    {
+      "id": "s32",
+      "type": "concept",
+      "title": "第 32 节 · 综合案例：月度经营日报",
+      "topic": "综合案例：月度经营日报",
+      "dataset": "shop",
+      "body": "把函数、分组、去重计数拼成一张报表。\n\n**目标**：一个月一行，包含订单数、GMV、下单用户数。\n\n```sql\nSELECT substr(created_at, 1, 7) AS ym,\n       COUNT(*) AS orders,\n       SUM(amount) AS gmv,\n       COUNT(DISTINCT user_id) AS buyers\nFROM orders\nGROUP BY ym\nORDER BY ym;\n```\n\n拆解顺序（面试答题也用这个顺序）：\n\n1. **粒度**：一行代表什么？→ 月份；\n2. **指标**：订单数、GMV、买家数；\n3. **去重**：买家数必须 `COUNT(DISTINCT user_id)`；\n4. **排序**：按月升序。\n\n会了这一套，把“月份”换成“城市/类目/渠道”，就是另一张报表。"
+    },
+    {
+      "id": "s33",
+      "type": "concept",
+      "title": "第 33 节 · 换一套数据：学生成绩分析",
+      "topic": "换一套数据：学生成绩分析",
+      "dataset": "school",
+      "body": "同样的 SQL，换到学校业务库。\n\n**换库不换思路**：表名和字段变了，写法完全一样。\n\n```sql\nSELECT st.class,\n       ROUND(AVG(s.score), 1) AS avg_score\nFROM students st\nJOIN scores s ON s.student_id = st.id\nGROUP BY st.class\nORDER BY avg_score DESC;\n```\n\n- 学生表：`students(id, name, class, gender, age)`；\n- 成绩表：`scores(student_id, course_id, score, exam_date)`；\n- 课程表：`courses(id, name, teacher, credit)`。\n\n**练习重点**：先看清“一行代表什么”，再选分组字段。\n\n**想一想**：如果要按课程而不是班级统计，SQL 要改哪几个词？"
+    },
+    {
+      "id": "s34",
+      "type": "concept",
+      "title": "第 34 节 · 换一套数据：部门薪资分析",
+      "topic": "换一套数据：部门薪资分析",
+      "dataset": "hr",
+      "body": "HR 场景下的分组、占比与排名。\n\n```sql\nSELECT d.name,\n       COUNT(*) AS headcount,\n       ROUND(AVG(e.salary), 0) AS avg_salary\nFROM employees e\nJOIN departments d ON d.id = e.dept_id\nGROUP BY d.id, d.name\nORDER BY avg_salary DESC;\n```\n\n- 部门表：`departments(id, name, city, budget)`；\n- 员工表：`employees(id, name, dept_id, salary, hire_date)`。\n\n**常见追问**：哪个部门人均最高？某部门里谁高于本部门平均？哪个城市薪资总额最高？\n\n这些在练习里都有对应题（`hr_*`），换库练一遍，比背语法有用。"
+    },
+    {
+      "id": "s35",
+      "type": "concept",
+      "title": "第 35 节 · 连续问题：LAG 找上一段",
+      "topic": "连续问题：LAG 找上一段",
+      "dataset": "hotel",
+      "body": "连续登录、连续入住、连续下单，都是同一套写法。\n\n**连续问题的本质**：把每一行和\"上一行\"比。\n\n```sql\nSELECT guest, check_in, check_out,\n       LAG(check_out) OVER (PARTITION BY guest ORDER BY check_in) AS prev_out\nFROM stays;\n```\n\n- `LAG(列)` 取同一分组里的上一行；\n- 上一段离店日 = 这一段入住日 → 两段是连续的；\n- 连续登录则用\"日期 - 行号\"分组（gaps and islands）。\n\n**常见坑**：忘了 `PARTITION BY`，会把不同人的记录串起来。"
+    },
+    {
+      "id": "s36",
+      "type": "concept",
+      "title": "第 36 节 · 转化率与 CTR",
+      "topic": "转化率与 CTR",
+      "dataset": "ads",
+      "body": "两个数相除，注意分子分母的口径。\n\n**CTR = 点击 ÷ 曝光**，先聚合再相除：\n\n```sql\nSELECT stat_date,\n       ROUND(1.0 * SUM(clicks) / SUM(impressions), 4) AS ctr\nFROM daily_stats\nGROUP BY stat_date\nORDER BY stat_date;\n```\n\n- `1.0 *` 是为了避免整数除法（SQLite 里 `1/2 = 0`）；\n- 漏斗转化率同理：下一环节人数 ÷ 上一环节人数；\n- 口径要写清楚：按人去重，还是按次数。\n\n**常见坑**：先算每条的 CTR 再平均，和\"总点击 ÷ 总曝光\"结果不一样。"
+    },
+    {
+      "id": "s37",
+      "type": "concept",
+      "title": "第 37 节 · 逾期与账期",
+      "topic": "逾期与账期",
+      "dataset": "loan",
+      "body": "用日期差判断逾期，用 CASE 算逾期率。\n\n**逾期 = 实际还款日 > 到期日**；没还的用统计日代替：\n\n```sql\nSELECT customer, amount,\n       CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days\nFROM loans\nWHERE COALESCE(repay_date, '2024-07-31') > due_date;\n```\n\n- `COALESCE(repay_date, 统计日)` 处理\"还没还\"；\n- 逾期率 = 逾期笔数 ÷ 总笔数；\n- 账期分析还能算：平均逾期天数、逾期金额分布。\n\n**常见坑**：直接比较字符串日期，格式不一致时会算错。"
+    },
+    {
+      "id": "ds_shop",
+      "type": "dataset",
+      "title": "数据集：电商订单（shop）",
+      "topic": "数据口径",
+      "dataset": "shop",
+      "body": "表：users、orders、products、order_items\norder_items(order_id INTEGER, product_id INTEGER, quantity INTEGER)\norders(id INTEGER, user_id INTEGER, amount INTEGER, created_at TEXT)\nproducts(id INTEGER, name TEXT, category TEXT, price INTEGER)\nusers(id INTEGER, name TEXT, city TEXT, created_at TEXT)"
+    },
+    {
+      "id": "ds_school",
+      "type": "dataset",
+      "title": "数据集：学生成绩（school）",
+      "topic": "数据口径",
+      "dataset": "school",
+      "body": "表：students、courses、scores\ncourses(id INTEGER, name TEXT, teacher TEXT, credit INTEGER)\nscores(student_id INTEGER, course_id INTEGER, score INTEGER, exam_date TEXT)\nstudents(id INTEGER, name TEXT, class TEXT, gender TEXT, age INTEGER)"
+    },
+    {
+      "id": "ds_hr",
+      "type": "dataset",
+      "title": "数据集：部门薪资（hr）",
+      "topic": "数据口径",
+      "dataset": "hr",
+      "body": "表：departments、employees\ndepartments(id INTEGER, name TEXT, city TEXT, budget INTEGER)\nemployees(id INTEGER, name TEXT, dept_id INTEGER, salary INTEGER, hire_date TEXT)"
+    },
+    {
+      "id": "ds_movie",
+      "type": "dataset",
+      "title": "数据集：影视评论（movie）",
+      "topic": "数据口径",
+      "dataset": "movie",
+      "body": "表：movies、reviews\nmovies(id INTEGER, title TEXT, genre TEXT, year INTEGER, rating REAL)\nreviews(id INTEGER, movie_id INTEGER, user_name TEXT, score INTEGER, created_at TEXT)"
+    },
+    {
+      "id": "ds_hospital",
+      "type": "dataset",
+      "title": "数据集：医院门诊（hospital）",
+      "topic": "数据口径",
+      "dataset": "hospital",
+      "body": "表：clinics、doctors、visits\nclinics(id INTEGER, name TEXT, floor INTEGER)\ndoctors(id INTEGER, name TEXT, clinic_id INTEGER, title TEXT, fee INTEGER)\nvisits(id INTEGER, patient TEXT, doctor_id INTEGER, fee INTEGER, visit_date TEXT)"
+    },
+    {
+      "id": "ds_logistics",
+      "type": "dataset",
+      "title": "数据集：物流运单（logistics）",
+      "topic": "数据口径",
+      "dataset": "logistics",
+      "body": "表：warehouses、shipments\nshipments(id INTEGER, order_no TEXT, warehouse_id INTEGER, weight REAL, fee INTEGER, shipped_at TEXT)\nwarehouses(id INTEGER, city TEXT, capacity INTEGER)"
+    },
+    {
+      "id": "ds_library",
+      "type": "dataset",
+      "title": "数据集：图书借阅（library）",
+      "topic": "数据口径",
+      "dataset": "library",
+      "body": "表：books、loans\nbooks(id INTEGER, title TEXT, category TEXT, price REAL)\nloans(id INTEGER, book_id INTEGER, borrower TEXT, borrow_date TEXT, return_date TEXT)"
+    },
+    {
+      "id": "ds_bank",
+      "type": "dataset",
+      "title": "数据集：银行交易（bank）",
+      "topic": "数据口径",
+      "dataset": "bank",
+      "body": "表：accounts、transactions\naccounts(id INTEGER, customer TEXT, city TEXT, type TEXT)\ntransactions(id INTEGER, account_id INTEGER, amount INTEGER, kind TEXT, created_at TEXT)"
+    },
+    {
+      "id": "ds_flights",
+      "type": "dataset",
+      "title": "数据集：航班机票（flights）",
+      "topic": "数据口径",
+      "dataset": "flights",
+      "body": "表：flights、tickets\nflights(id INTEGER, route TEXT, airline TEXT, price_base INTEGER)\ntickets(id INTEGER, flight_id INTEGER, price INTEGER, booked_at TEXT)"
+    },
+    {
+      "id": "ds_restaurant",
+      "type": "dataset",
+      "title": "数据集：餐饮点单（restaurant）",
+      "topic": "数据口径",
+      "dataset": "restaurant",
+      "body": "表：orders、order_items\norder_items(id INTEGER, order_id INTEGER, dish TEXT, category TEXT, price INTEGER, qty INTEGER)\norders(id INTEGER, waiter TEXT, amount INTEGER, created_at TEXT)"
+    },
+    {
+      "id": "ds_music",
+      "type": "dataset",
+      "title": "数据集：音乐播放（music）",
+      "topic": "数据口径",
+      "dataset": "music",
+      "body": "表：listeners、songs、plays\nlisteners(id INTEGER, name TEXT, age INTEGER, city TEXT)\nplays(id INTEGER, user_id INTEGER, song_id INTEGER, play_date TEXT)\nsongs(id INTEGER, name TEXT, singer TEXT, category TEXT)"
+    },
+    {
+      "id": "ds_app",
+      "type": "dataset",
+      "title": "数据集：App 活跃（app）",
+      "topic": "数据口径",
+      "dataset": "app",
+      "body": "表：app_users、events\napp_users(id INTEGER, name TEXT, city TEXT, register_date TEXT)\nevents(id INTEGER, user_id INTEGER, event_type TEXT, event_date TEXT)"
+    },
+    {
+      "id": "ds_hotel",
+      "type": "dataset",
+      "title": "数据集：酒店入住（hotel）",
+      "topic": "数据口径",
+      "dataset": "hotel",
+      "body": "表：stays\nstays(id INTEGER, guest TEXT, room_type TEXT, check_in TEXT, check_out TEXT, price INTEGER)"
+    },
+    {
+      "id": "ds_ads",
+      "type": "dataset",
+      "title": "数据集：广告投放（ads）",
+      "topic": "数据口径",
+      "dataset": "ads",
+      "body": "表：contents、daily_stats\ncontents(id INTEGER, title TEXT, category TEXT)\ndaily_stats(id INTEGER, content_id INTEGER, stat_date TEXT, impressions INTEGER, clicks INTEGER)"
+    },
+    {
+      "id": "ds_loan",
+      "type": "dataset",
+      "title": "数据集：贷款逾期（loan）",
+      "topic": "数据口径",
+      "dataset": "loan",
+      "body": "表：loans\nloans(id INTEGER, customer TEXT, amount INTEGER, due_date TEXT, repay_date TEXT)"
+    },
+    {
+      "id": "err_syntax",
+      "type": "error",
+      "title": "语法错误：near ... syntax error",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "检查 SELECT/FROM/WHERE 顺序、逗号、括号是否成对。"
+    },
+    {
+      "id": "err_column",
+      "type": "error",
+      "title": "未知列：no such column",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "核对表里的真实列名；多表连接时加别名，如 u.name。"
+    },
+    {
+      "id": "err_table",
+      "type": "error",
+      "title": "未知表：no such table",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "确认数据集和表名；课程页每节都标了用哪套库。"
+    },
+    {
+      "id": "err_timeout",
+      "type": "error",
+      "title": "查询超时",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "减少笛卡尔积、先过滤再连接、避免 SELECT * 大表全扫。"
+    },
+    {
+      "id": "err_multi",
+      "type": "error",
+      "title": "只允许一条语句",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "去掉分号后的第二条语句；提交前只保留一个 SELECT。"
+    },
+    {
+      "id": "err_permission",
+      "type": "error",
+      "title": "只允许只读查询",
+      "topic": "错误处理",
+      "dataset": "",
+      "body": "沙箱只允许 SELECT；不要用 INSERT/UPDATE/DELETE/DDL。"
+    }
+  ]
+}

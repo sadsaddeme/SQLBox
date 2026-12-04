@@ -96,6 +96,16 @@ def test_interview_generate_is_disabled():
     assert data["error"]["type"] == "moved"
 
 
+def test_wiki_search_and_stats():
+    data = client.get("/api/wiki/search", params={"q": "LEFT JOIN", "k": 3}).json()
+    assert data["ok"] is True
+    assert data["hits"]
+    assert "s10" in [h["id"] for h in data["hits"][:3]]
+
+    stats = client.get("/api/wiki/stats").json()
+    assert stats["cards"] >= 50
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]

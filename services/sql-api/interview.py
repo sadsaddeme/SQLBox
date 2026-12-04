@@ -337,6 +337,8 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0,
         "reference_sql": question["reference_sql"],
         "columns": result["columns"],
         "rows": result["rows"],
+        "row_count": result["row_count"],
+        "expected_row_count": expected["row_count"],
         "time_used_s": round(elapsed_s, 1),
         "message": "通过" if total >= PASS_SCORE else "未通过，按建议回看后再来一次。",
     }

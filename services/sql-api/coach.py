@@ -242,8 +242,11 @@ def chat(session_id: str, message: str, context: str | None = None) -> dict:
                 "先看上面的 ①原始表 → ②示例 SQL → ③运行结果，对照每一列是怎么来的；"
                 "如果哪一句看不懂，把那一句贴给我，我逐句解释。"
             )
+        extra, hits = _citations(message)
+        if extra:
+            reply = f"{reply}\n\n{extra}"
         session.messages.append({"role": "assistant", "content": reply})
-        return _payload(session, ok=True, reply=reply, source="llm" if llm.enabled() else "rule")
+        return _payload(session, ok=True, reply=reply, source="llm" if llm.enabled() else "rule", citations=hits)
 
     ex = exercises.get(session.exercise_id)
     session.messages.append({"role": "user", "content": message})
@@ -268,8 +271,25 @@ def chat(session_id: str, message: str, context: str | None = None) -> dict:
     if not reply:
         reply = _rule_reply(session, ex, message)
 
+    extra, hits = _citations(message)
+    if extra:
+        reply = f"{reply}\n\n{extra}"
     session.messages.append({"role": "assistant", "content": reply})
-    return _payload(session, ok=True, reply=reply, source="llm" if llm.enabled() else "rule")
+    return _payload(session, ok=True, reply=reply, source="llm" if llm.enabled() else "rule", citations=hits)
+
+
+def _citations(message: str) -> tuple[str, list[dict]]:
+    """RAG 引用：检索知识卡，返回文字与命中列表。"""
+    try:
+        import wiki_agent
+
+        hits = wiki_agent.search(message, 2)
+    except Exception:  # noqa: BLE001
+        return "", []
+    if not hits:
+        return "", []
+    text = "参考：" + "；".join(f"[{h['id']}] {h['title']}" for h in hits)
+    return text, hits
 
 
 def _rule_reply(session: Session, ex, message: str) -> str:

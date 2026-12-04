@@ -283,6 +283,25 @@ def agent_metrics() -> dict:
     return {"ok": True, **agent_settings.stats()}
 
 
+# ---------- Wiki / RAG ----------
+
+
+@app.get("/api/wiki/search")
+def wiki_search(q: str, k: int = 3) -> dict:
+    import wiki_agent
+
+    k = max(1, min(k, 10))
+    hits = wiki_agent.search(q, k)
+    return {"ok": True, "hits": hits, "citations": wiki_agent.citations(hits)}
+
+
+@app.get("/api/wiki/stats")
+def wiki_stats() -> dict:
+    import wiki_agent
+
+    return {"ok": True, **wiki_agent.stats()}
+
+
 # ---------- 收藏夹 / 错题集 ----------
 
 
@@ -324,11 +343,22 @@ class WeaknessIn(BaseModel):
 
 @app.post("/api/weakness/generate")
 def weakness_generate(body: WeaknessIn) -> dict:
+    import generated_store
     import weakness_agent
 
+    if generated_store.count_today(body.user_id) >= generated_store.DAILY_LIMIT:
+        from fastapi import HTTPException
+
+        raise HTTPException(
+            status_code=429,
+            detail=f"今天的生成次数已用完（{generated_store.DAILY_LIMIT} 道），明天再来。",
+        )
     item = weakness_agent.generate(body.user_id)
     if not item:
         return {"ok": False, "error": {"type": "generate_failed", "message": "生成失败，再试一次。"}}
+    item["remaining_today"] = max(
+        0, generated_store.DAILY_LIMIT - generated_store.count_today(body.user_id)
+    )
     return {"ok": True, **item}
 
 
@@ -349,6 +379,10 @@ def weakness_submit(body: WeaknessSubmitIn) -> dict:
     """查缺补漏的题：私有、即时可答，用面试的四维评分。"""
     import generated_store
 
+    if generated_store.is_hidden(body.question_id):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=410, detail="这道题已被举报隐藏")
     if not generated_store.owner_of(body.question_id):
         from fastapi import HTTPException
 
@@ -384,12 +418,34 @@ def weakness_submit(body: WeaknessSubmitIn) -> dict:
 def weakness_solution(body: WeaknessSolutionIn) -> dict:
     import generated_store
 
+    if generated_store.is_hidden(body.question_id):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=410, detail="这道题已被举报隐藏")
     if generated_store.owner_of(body.question_id) != body.user_id:
         from fastapi import HTTPException
 
         raise HTTPException(status_code=404, detail="题目不存在或不属于你")
     ex = exercises.get(body.question_id)
     return {"ok": True, "sql": ex.reference_sql}
+
+
+class WeaknessReportIn(BaseModel):
+    user_id: str
+    question_id: str
+    reason: str = ""
+
+
+@app.post("/api/weakness/report")
+def weakness_report(body: WeaknessReportIn) -> dict:
+    import generated_store
+
+    if generated_store.is_hidden(body.question_id):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=410, detail="这道题已被隐藏")
+    result = generated_store.report(body.question_id, body.user_id, body.reason)
+    return {"ok": True, **result}
 
 
 class PlanIn(BaseModel):
