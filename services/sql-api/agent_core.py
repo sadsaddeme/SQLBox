@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import time
 
+import agent_settings
 import comparator
 import exercises
 import llm
@@ -128,13 +129,15 @@ def _llm_plan(goal: str, ctx: dict, history: list[dict]) -> dict | None:
     system = (
         "你是一个 SQL 教练 agent。每一步只能输出一个 JSON 动作："
         '{"tool":"工具名","args":{...}} 或 {"final":"最终回答"}。'
+        "规则：最多 3 次工具调用；一旦拿到 compare_result 或 get_hint 的结果，必须立刻输出 final，"
+        "不要重复调用同一个工具。"
         "可用工具和参数如下：\n" + json.dumps(tool_schemas(), ensure_ascii=False)
     )
     user = (
         f"目标：{goal}\n当前题目：{ctx['exercise_id']}\n数据集：{ctx.get('dataset', 'shop')}\n"
         f"已执行的步骤：{json.dumps(history, ensure_ascii=False, default=str)[:1200]}"
     )
-    raw = llm.complete(system, user, temperature=0.1, max_tokens=300)
+    raw = llm.complete(system, user, task="planner")
     if not raw:
         return None
     try:
@@ -144,40 +147,99 @@ def _llm_plan(goal: str, ctx: dict, history: list[dict]) -> dict | None:
         return None
 
 
+def workflow_spec() -> dict:
+    """显式工作流：给前端/文档/面试看的可执行状态机。"""
+    cfg = agent_settings.load()
+    return {
+        "name": "sql_coach_agent",
+        "version": 2,
+        "states": [
+            {"id": "start", "type": "entry"},
+            {"id": "load_exercise", "type": "tool", "tool": "get_exercise"},
+            {"id": "execute", "type": "tool", "tool": "run_sql"},
+            {"id": "compare", "type": "tool", "tool": "compare_result"},
+            {"id": "pass", "type": "terminal"},
+            {"id": "diagnose", "type": "llm", "task": "hint"},
+            {"id": "hint", "type": "tool", "tool": "get_hint"},
+            {"id": "end", "type": "terminal"},
+        ],
+        "transitions": [
+            {"from": "start", "to": "load_exercise"},
+            {"from": "load_exercise", "to": "execute", "when": "has_sql"},
+            {"from": "load_exercise", "to": "end", "when": "no_sql"},
+            {"from": "execute", "to": "compare"},
+            {"from": "compare", "to": "pass", "when": "match"},
+            {"from": "compare", "to": "diagnose", "when": "mismatch"},
+            {"from": "diagnose", "to": "hint", "when": "hint_level < 3"},
+            {"from": "hint", "to": "end"},
+            {"from": "pass", "to": "end"},
+        ],
+        "guards": {
+            "max_steps": int(cfg["limits"]["max_steps"]),
+            "timeout_s": int(cfg["limits"]["timeout_s"]),
+            "planner": cfg["routing"]["planner"],
+            "read_only_sandbox": True,
+        },
+    }
+
+
 def run(goal: str, exercise_id: str, sql: str | None = None, dataset: str = "shop",
-        hint_level: int = 1, max_steps: int = MAX_STEPS) -> dict:
-    """运行 agent，返回 {answer, trace, steps}。"""
+        hint_level: int = 1, max_steps: int | None = None) -> dict:
+    """运行 agent，返回 {answer, trace, steps, stop_reason}。"""
+    cfg = agent_settings.load()
+    if max_steps is None:
+        max_steps = int(cfg["limits"]["max_steps"])
+    mode = cfg["routing"].get("planner", "auto")
+    used_llm = llm.enabled() and mode != "rule"
+
     ctx = {"exercise_id": exercise_id, "dataset": dataset, "hint_level": hint_level}
     trace: list[dict] = []
     started = time.monotonic()
     answer = ""
-    used_llm = llm.enabled()
+    stop_reason = "max_steps"
 
     if used_llm:
         for step in range(1, max_steps + 1):
             action = _llm_plan(goal, ctx, trace)
             if not action:
+                stop_reason = "no_action"
                 break
             if "final" in action:
                 answer = str(action["final"])
                 trace.append({"step": step, "tool": "final", "args": {}, "ok": True,
-                              "observation": answer[:160]})
+                              "observation": answer[:160], "ms": 0})
+                stop_reason = "final"
                 break
             name = action.get("tool")
             args = action.get("args") or {}
+            step_started = time.monotonic()
             observation = call_tool(name, args, ctx)
-            trace.append({"step": step, "tool": name, "args": args, "ok": observation.get("ok", False),
-                          "observation": _short(observation)})
+            trace.append({
+                "step": step,
+                "tool": name,
+                "args": args,
+                "ok": observation.get("ok", False),
+                "observation": _short(observation),
+                "ms": int((time.monotonic() - step_started) * 1000),
+            })
             if not answer:
                 answer = _compose_answer(trace, goal)
         if not answer:
             answer = _compose_answer(trace, goal)
     else:
         for step, (name, args) in enumerate(_rule_plan(goal, sql), start=1):
+            step_started = time.monotonic()
             observation = call_tool(name, args, ctx)
-            trace.append({"step": step, "tool": name, "args": args, "ok": observation.get("ok", False),
-                          "observation": _short(observation)})
+            trace.append({
+                "step": step,
+                "tool": name,
+                "args": args,
+                "ok": observation.get("ok", False),
+                "observation": _short(observation),
+                "ms": int((time.monotonic() - step_started) * 1000),
+            })
         answer = _compose_answer(trace, goal)
+        stop_reason = "final"
 
     return {
         "ok": True,
@@ -185,6 +247,9 @@ def run(goal: str, exercise_id: str, sql: str | None = None, dataset: str = "sho
         "trace": trace,
         "steps": len(trace),
         "planner": "llm" if used_llm else "rule",
+        "planner_requested": mode,
+        "stop_reason": stop_reason,
+        "workflow": "sql_coach_agent/v2",
         "elapsed_ms": int((time.monotonic() - started) * 1000),
     }
 

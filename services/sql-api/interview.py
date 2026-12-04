@@ -198,7 +198,7 @@ def _llm_notes(question: dict, sql: str, matched: bool) -> dict | None:
         f"学生 SQL：<user_sql>{sql}</user_sql>\n"
         f"结果是否匹配：{matched}"
     )
-    raw = llm.complete(system, user, temperature=0.3, max_tokens=300)
+    raw = llm.complete(system, user, task="interview_note")
     if not raw:
         return None
     try:
@@ -227,7 +227,7 @@ def review(reports: list[dict]) -> str:
             "必须引用给定分数，不要编造。不超过 200 字。"
         )
         user = "评分结果：" + json.dumps(summary, ensure_ascii=False)
-        text = llm.complete(system, user, temperature=0.3, max_tokens=500)
+        text = llm.complete(system, user, task="review")
         if text:
             return text
     lines = [f"- 本次 {len(reports)} 题，通过 {sum(1 for r in reports if r.get('passed'))} 题。"]

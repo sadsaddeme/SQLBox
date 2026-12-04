@@ -30,6 +30,40 @@ def test_health():
     assert data["interview"] >= 60
 
 
+def test_agent_config_and_workflow():
+    cfg = client.get("/api/agent/config").json()
+    assert cfg["ok"] is True
+    assert cfg["config"]["version"] == 2
+    assert "temperature" in cfg["config"]
+    assert "max_steps" in cfg["config"]["limits"]
+
+    bad = client.put("/api/agent/config", json={"routing": {"planner": "nope"}})
+    assert bad.status_code == 400
+
+    good = client.put("/api/agent/config", json={"limits": {"max_steps": 6}})
+    assert good.status_code == 200
+    assert good.json()["config"]["limits"]["max_steps"] == 6
+    client.put("/api/agent/config", json={"limits": {"max_steps": 5}})
+
+    flow = client.get("/api/agent/workflow").json()["workflow"]
+    ids = {s["id"] for s in flow["states"]}
+    assert {"start", "execute", "compare", "hint"} <= ids
+    assert any(t["from"] == "compare" and t["to"] == "pass" for t in flow["transitions"])
+
+
+def test_agent_trace_metrics():
+    body = {
+        "goal": "帮我看看",
+        "exercise_id": "join_03",
+        "sql": "SELECT 1",
+    }
+    data = client.post("/api/agent/trace", json=body).json()
+    assert data["ok"] is True
+    assert data["steps"] >= 1
+    assert data["stop_reason"] in {"final", "max_steps", "no_action"}
+    assert all("ms" in step for step in data["trace"])
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]

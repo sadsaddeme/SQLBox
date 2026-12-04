@@ -109,7 +109,7 @@ def _maybe_rewrite(session: Session, ex, base_hint: str, sql: str, error: str | 
         f"学生 SQL：<user_sql>{sql}</user_sql>\n"
         "请把原始提示改写成一句针对他当前 SQL 的话。"
     )
-    text = llm.complete(system, user, temperature=0.2, max_tokens=300)
+    text = llm.complete(system, user, task="hint")
     return (text, "llm") if text else (base_hint, "rule")
 
 
@@ -235,7 +235,7 @@ def chat(session_id: str, message: str, context: str | None = None) -> dict:
         reply = None
         if llm.enabled():
             user = f"当前学习内容：\n{context}\n\n学生问题：{message}"
-            reply = llm.complete(COURSE_SYSTEM, user, temperature=0.5, max_tokens=400)
+            reply = llm.complete(COURSE_SYSTEM, user, task="chat")
         if not reply:
             reply = (
                 f"这一节是「{context.splitlines()[0][:30]}」。"
@@ -261,7 +261,7 @@ def chat(session_id: str, message: str, context: str | None = None) -> dict:
             f"上次错误：{session.last_error or '无'}\n对话：\n{history}\n"
             f"<user_sql>{session.history[-1]['sql'] if session.history else ''}</user_sql>"
         )
-        reply = llm.complete(CHAT_SYSTEM, user, temperature=0.5, max_tokens=400)
+        reply = llm.complete(CHAT_SYSTEM, user, task="chat")
     else:
         reply = None
 

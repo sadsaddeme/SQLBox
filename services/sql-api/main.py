@@ -246,6 +246,38 @@ def agent_tools() -> dict:
     return {"tools": agent_core.tool_schemas()}
 
 
+@app.get("/api/agent/config")
+def agent_config_get() -> dict:
+    import agent_settings
+
+    return {"ok": True, "config": agent_settings.load(), "metrics": agent_settings.stats()}
+
+
+@app.put("/api/agent/config")
+def agent_config_put(body: dict) -> dict:
+    import agent_settings
+
+    try:
+        cfg = agent_settings.save(body)
+    except ValueError as exc:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "config": cfg}
+
+
+@app.get("/api/agent/workflow")
+def agent_workflow() -> dict:
+    return {"ok": True, "workflow": agent_core.workflow_spec()}
+
+
+@app.get("/api/agent/metrics")
+def agent_metrics() -> dict:
+    import agent_settings
+
+    return {"ok": True, **agent_settings.stats()}
+
+
 # ---------- 收藏夹 / 错题集 ----------
 
 

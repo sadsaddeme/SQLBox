@@ -100,7 +100,7 @@ def _from_llm() -> dict | None:
         f"表结构：\n{sandbox.schema_summary()}\n"
         "要求：只写 SELECT；结果非空；题目具体、可判定；不要与“查询所有用户”“价格大于100”这类常见题重复。"
     )
-    raw = llm.complete(system, user, temperature=0.4, max_tokens=300)
+    raw = llm.complete(system, user, task="generate")
     if not raw:
         return None
     try:

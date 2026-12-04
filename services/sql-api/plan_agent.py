@@ -42,7 +42,7 @@ def reply(user_id: str, message: str) -> str:
             "要求：结合薄弱考点，安排顺序，给出题量建议，不超过 200 字，不要编造数据。"
         )
         user = f"用户统计：{json.dumps(stats, ensure_ascii=False)}\n用户问题：{message}"
-        text = llm.complete(system, user, temperature=0.5, max_tokens=500)
+        text = llm.complete(system, user, task="plan")
         if text:
             return text
 

@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "models": {
+    "default": "deepseek-chat",
+    "planner": "deepseek-chat",
+    "judge": "rule"
+  },
+  "temperature": {
+    "hint": 0.2,
+    "diagnosis": 0.2,
+    "interview_note": 0.3,
+    "review": 0.3,
+    "plan": 0.5,
+    "chat": 0.4,
+    "generate": 0.4,
+    "planner": 0.1,
+    "default": 0.3
+  },
+  "max_tokens": {
+    "hint": 300,
+    "diagnosis": 250,
+    "interview_note": 300,
+    "review": 500,
+    "plan": 500,
+    "chat": 400,
+    "generate": 600,
+    "planner": 300,
+    "default": 400
+  },
+  "limits": {
+    "max_steps": 5,
+    "timeout_s": 15,
+    "daily_call_limit": 500,
+    "cache_ttl_s": 600
+  },
+  "routing": {
+    "planner": "auto",
+    "hint_llm_min_attempts": 1,
+    "llm_fallback": true
+  },
+  "hint_policy": {
+    "levels": 3,
+    "reveal_after": 3,
+    "llm_rewrite": true
+  }
+}
