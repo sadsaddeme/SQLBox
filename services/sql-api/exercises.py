@@ -23,6 +23,7 @@ class Exercise:
     hints: list[str]
     order_matters: bool
     dataset: str = "shop"
+    mysql_sql: str = ""
 
 
 _exercises: list[Exercise] = []
@@ -52,6 +53,7 @@ def load(force: bool = False) -> list[Exercise]:
                 hints=hints,
                 order_matters=bool(item.get("order_matters", False)),
                 dataset=item.get("dataset", "shop"),
+                mysql_sql=(item.get("mysql_sql") or "").strip(),
             )
         )
 
@@ -109,6 +111,7 @@ def public(exercise_id: str) -> dict:
         "hints": ex.hints,
         "order_matters": ex.order_matters,
         "dataset": ex.dataset,
+        "dialect": "sqlite" if ex.mysql_sql else "mysql",
         "schema": schema_summary(ex.dataset),
     }
 
@@ -120,6 +123,7 @@ def solution(exercise_id: str) -> dict:
         "id": ex.id,
         "dataset": ex.dataset,
         "reference_sql": ex.reference_sql,
+        "mysql_sql": ex.mysql_sql,
         "columns": exp["columns"],
         "rows": exp["rows"],
     }

@@ -19,6 +19,7 @@ import agent_core
 import exercises
 import interview
 import llm
+import observability
 import question_agent
 import sandbox
 import security
@@ -70,6 +71,10 @@ async def guard(request: Request, call_next):
         "ms": int((time.monotonic() - started) * 1000),
         "ip": ip,
     }, ensure_ascii=False))
+    observability.record_request(
+        request_id, request.method, path, response.status_code,
+        int((time.monotonic() - started) * 1000), ip,
+    )
     return response
 
 # 启动即校验题库：任何一条 reference_sql 跑不出来 -> 直接启动失败
@@ -290,12 +295,21 @@ class AgentTraceIn(BaseModel):
 
 @app.post("/api/agent/trace")
 def agent_trace(body: AgentTraceIn) -> dict:
-    return agent_core.run(
+    result = agent_core.run(
         goal=body.goal,
         exercise_id=body.exercise_id,
         sql=body.sql,
         dataset=body.dataset,
     )
+    observability.record_run(
+        planner=result.get("planner", ""),
+        steps=result.get("steps", 0),
+        stop_reason=result.get("stop_reason", ""),
+        elapsed_ms=result.get("elapsed_ms", 0),
+        goal_len=len(body.goal or ""),
+        ok=bool(result.get("ok")),
+    )
+    return result
 
 
 @app.get("/api/agent/tools")
@@ -332,7 +346,12 @@ def agent_workflow() -> dict:
 def agent_metrics() -> dict:
     import agent_settings
 
-    return {"ok": True, **agent_settings.stats()}
+    return {"ok": True, **agent_settings.stats(), "observability": observability.summary()}
+
+
+@app.get("/api/observability/summary")
+def observability_summary() -> dict:
+    return {"ok": True, **observability.summary()}
 
 
 # ---------- Wiki / RAG ----------

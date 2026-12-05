@@ -316,6 +316,8 @@ def page_practice() -> None:
         st.rerun()
 
     st.markdown(f"### {data.get('question', '')}")
+    if data.get("dialect") == "sqlite":
+        st.caption("方言：SQLite（MySQL 对照见参考答案）")
     level_now = int(data.get("hint_level", 0) or 0)
     if level_now > 0:
         st.caption(f"💡 已发放第 {level_now} 级提示，见下方「问教练」")
@@ -519,6 +521,10 @@ def page_practice() -> None:
     if st.session_state.solution:
         sol = st.session_state.solution
         with st.expander("📖 参考答案", expanded=True):
+            if sol.get("mysql_sql"):
+                st.caption("MySQL 写法")
+                st.code(sol["mysql_sql"], language="sql", wrap_lines=True)
+                st.caption("SQLite 写法（本沙箱）")
             st.code(sol["reference_sql"], language="sql")
             st.dataframe(
                 pd.DataFrame(sol["rows"], columns=sol["columns"]), use_container_width=True, hide_index=True

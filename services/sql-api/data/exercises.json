@@ -2534,7 +2534,8 @@
         "用 LAG 取上一次登录。",
         "日期差用 julianday。",
         "WHERE gap >= 2。"
-      ]
+      ],
+      "mysql_sql": "WITH t AS (SELECT user_id, event_date, LAG(event_date) OVER (PARTITION BY user_id ORDER BY event_date) AS prev FROM events WHERE event_type = 'login') SELECT u.name, t.prev, t.event_date, DATEDIFF(t.event_date, t.prev) AS gap FROM t JOIN app_users u ON u.id = t.user_id WHERE t.prev IS NOT NULL AND DATEDIFF(t.event_date, t.prev) >= 2 ORDER BY gap DESC;"
     },
     {
       "dataset": "app",
@@ -2548,7 +2549,8 @@
         "date(event_date, '-'||rn||' day') 得到分组键。"
       ],
       "order_matters": true,
-      "id": "app_h02"
+      "id": "app_h02",
+      "mysql_sql": "WITH t AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), g AS (SELECT user_id, event_date, DATE_SUB(event_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date) DAY) AS grp FROM t), s AS (SELECT user_id, grp, COUNT(*) AS days, MIN(event_date) AS start_date FROM g GROUP BY user_id, grp) SELECT u.name, s.days, s.start_date FROM s JOIN app_users u ON u.id = s.user_id WHERE s.days >= 3 ORDER BY s.days DESC, u.id;"
     },
     {
       "dataset": "app",
@@ -2576,7 +2578,8 @@
         "ORDER BY days DESC LIMIT 1。"
       ],
       "order_matters": true,
-      "id": "app_h12"
+      "id": "app_h12",
+      "mysql_sql": "WITH t AS (SELECT DISTINCT user_id, event_date FROM events WHERE event_type = 'login'), g AS (SELECT user_id, event_date, DATE_SUB(event_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY event_date) DAY) AS grp FROM t), s AS (SELECT user_id, COUNT(*) AS days FROM g GROUP BY user_id, grp) SELECT u.name, s.days FROM s JOIN app_users u ON u.id = s.user_id ORDER BY s.days DESC, u.id ASC LIMIT 1;"
     },
     {
       "dataset": "hotel",
@@ -2604,7 +2607,8 @@
         "WHERE ... >= 3。"
       ],
       "order_matters": true,
-      "id": "hotel_02"
+      "id": "hotel_02",
+      "mysql_sql": "SELECT guest, check_in, check_out, DATEDIFF(check_out, check_in) AS nights FROM stays WHERE DATEDIFF(check_out, check_in) >= 3 ORDER BY nights DESC;"
     },
     {
       "dataset": "hotel",
@@ -2618,7 +2622,8 @@
         "ROUND(AVG(price / nights), 2)。"
       ],
       "order_matters": true,
-      "id": "hotel_03"
+      "id": "hotel_03",
+      "mysql_sql": "SELECT room_type, ROUND(AVG(price / DATEDIFF(check_out, check_in)), 2) AS nightly FROM stays GROUP BY room_type ORDER BY nightly DESC;"
     },
     {
       "dataset": "hotel",
@@ -2730,7 +2735,8 @@
         "julianday 相减算天数。"
       ],
       "order_matters": true,
-      "id": "loan_02"
+      "id": "loan_02",
+      "mysql_sql": "SELECT customer, amount, DATEDIFF(COALESCE(repay_date, '2024-07-31'), due_date) AS overdue_days FROM loans WHERE COALESCE(repay_date, '2024-07-31') > due_date ORDER BY overdue_days DESC;"
     },
     {
       "dataset": "loan",

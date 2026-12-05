@@ -114,6 +114,17 @@ def test_wiki_error_mapping():
     assert card_for_error("timeout") == "err_timeout"
 
 
+def test_observability_summary():
+    client.post(
+        "/api/agent/trace",
+        json={"goal": "看看", "exercise_id": "join_03", "sql": "SELECT 1"},
+    )
+    summary = client.get("/api/observability/summary").json()
+    assert summary["requests_today"] >= 1
+    assert summary["runs_today"] >= 1
+    assert "stop_reasons" in summary
+
+
 def test_api_key_and_rate_limit(monkeypatch):
     import security
 
