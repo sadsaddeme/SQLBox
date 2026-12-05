@@ -132,7 +132,9 @@ def _course_result(sql: str, dataset: str = "shop") -> dict:
 
 
 def page_course() -> None:
-    st.subheader(f"课程 · {len(course_content.SECTIONS)} 节 · 每节都是「原表 → SQL → 结果」")
+    st.subheader(
+        f"课程 · {len(course_content.SECTIONS)} 节 · MySQL 主讲 · 每节「原表 → SQL → 结果」"
+    )
     sections = course_content.SECTIONS
     labels = [s["title"] for s in sections]
 
@@ -180,9 +182,13 @@ def page_course() -> None:
 
     with right:
         st.markdown("#### ② 示例 SQL")
+        if section.get("mysql"):
+            st.caption("MySQL（主讲）")
+            st.code(section["mysql"], language="sql", wrap_lines=True)
+            st.caption("SQLite（本页可运行）")
         st.code(section["sql"], language="sql", wrap_lines=True)
 
-        st.markdown("#### ③ 运行结果")
+        st.markdown("#### ③ 运行结果（SQLite）")
         result = _course_result(section["sql"], dataset)
         if result.get("ok"):
             st.dataframe(

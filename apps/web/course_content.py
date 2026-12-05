@@ -932,19 +932,19 @@ FROM loans;
         "dataset": "shop",
         "tables": ["orders"],
         "body": """
-本课程所有示例都在 **SQLite** 上运行。换库时按下面这张表替换函数，**逻辑不变**。
+本课程**以 MySQL 为主讲方言**；沙箱是 SQLite，所以每节同时给出“MySQL 写法”和“本页可运行（SQLite）”两版。换库时按下面这张表替换函数，**逻辑不变**。
 
-| 需求 | SQLite | MySQL | PostgreSQL |
+| 需求 | MySQL（主讲） | SQLite（本沙箱） | PostgreSQL |
 |---|---|---|---|
-| 日期差（天） | `julianday(a) - julianday(b)` | `DATEDIFF(a, b)` | `a::date - b::date` |
-| 日期格式化 | `strftime('%Y-%m', d)` | `DATE_FORMAT(d, '%Y-%m')` | `to_char(d, 'YYYY-MM')` |
-| 条件取值 | `iif(c, a, b)` / `CASE` | `IF(c, a, b)` / `CASE` | `CASE` |
-| 字符串拼接 | `a || b` | `CONCAT(a, b)` | `a || b` |
-| 分页 | `LIMIT n OFFSET k` | `LIMIT k, n` | `LIMIT n OFFSET k` |
+| 日期差（天） | `DATEDIFF(a, b)` | `julianday(a) - julianday(b)` | `a::date - b::date` |
+| 日期格式化 | `DATE_FORMAT(d, '%Y-%m')` | `strftime('%Y-%m', d)` | `to_char(d, 'YYYY-MM')` |
+| 条件取值 | `IF(c, a, b)` / `CASE` | `iif(c, a, b)` / `CASE` | `CASE` |
+| 字符串拼接 | `CONCAT(a, b)` | `a || b` | `a || b` |
+| 分页 | `LIMIT k, n` | `LIMIT n OFFSET k` | `LIMIT n OFFSET k` |
 | 空值 | `IFNULL` / `COALESCE` | `IFNULL` / `COALESCE` | `COALESCE` |
 
 ```sql
--- SQLite 写法，本页可直接运行
+-- SQLite 写法，本页可直接运行（MySQL 版见页面 ② 的上半部分）
 SELECT id,
        julianday('2024-02-01') - julianday(created_at) AS days_before
 FROM orders
@@ -961,6 +961,36 @@ LIMIT 5;
     },
 ]
 
+
+
+# MySQL 主讲写法：页面展示用，执行仍走 SQLite 沙箱
+MYSQL_OVERRIDES = {
+    "s13": "SELECT name, price, price * 2 AS double_price FROM products LIMIT 5;",
+    "s15": "SELECT name, price FROM products ORDER BY price DESC, id ASC LIMIT 3, 3;",
+    "s20": "SELECT name, CONCAT(name, '（', city, '）') AS label FROM users LIMIT 5;",
+    "s21": "SELECT id, created_at, DATEDIFF(created_at, '2024-01-01') AS days_since FROM orders ORDER BY id LIMIT 5;",
+    "s25": "SELECT name, UPPER(name) AS name_up, CHAR_LENGTH(name) AS len, ROUND(price * 1.1, 1) AS price_up FROM products LIMIT 5;",
+    "s30": (
+        "WITH first AS (SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id) "
+        "SELECT COUNT(DISTINCT f.user_id) AS buyers, "
+        "COUNT(DISTINCT CASE WHEN DATEDIFF(o.created_at, f.first_at) BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d "
+        "FROM first f JOIN orders o ON o.user_id = f.user_id WHERE o.created_at > f.first_at;"
+    ),
+    "s31": (
+        "SELECT u.name, COUNT(*) AS freq, SUM(o.amount) AS monetary, "
+        "DATEDIFF('2024-06-01', MAX(o.created_at)) AS recency_days "
+        "FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY monetary DESC LIMIT 5;"
+    ),
+    "s37": (
+        "SELECT customer, amount, DATEDIFF(COALESCE(repay_date, '2024-07-31'), due_date) AS overdue_days "
+        "FROM loans WHERE COALESCE(repay_date, '2024-07-31') > due_date ORDER BY overdue_days DESC;"
+    ),
+    "s38": "SELECT id, DATEDIFF('2024-02-01', created_at) AS days_before FROM orders ORDER BY id LIMIT 5;",
+}
+
+for _section in SECTIONS:
+    if _section["key"] in MYSQL_OVERRIDES:
+        _section["mysql"] = MYSQL_OVERRIDES[_section["key"]]
 
 
 def get(key: str) -> dict:

@@ -302,7 +302,7 @@
       "title": "第 38 节 · 方言差异：SQLite / MySQL / PostgreSQL",
       "topic": "方言差异：SQLite / MySQL / PostgreSQL",
       "dataset": "shop",
-      "body": "同一件事，三种库怎么写。\n\n本课程所有示例都在 **SQLite** 上运行。换库时按下面这张表替换函数，**逻辑不变**。\n\n| 需求 | SQLite | MySQL | PostgreSQL |\n|---|---|---|---|\n| 日期差（天） | `julianday(a) - julianday(b)` | `DATEDIFF(a, b)` | `a::date - b::date` |\n| 日期格式化 | `strftime('%Y-%m', d)` | `DATE_FORMAT(d, '%Y-%m')` | `to_char(d, 'YYYY-MM')` |\n| 条件取值 | `iif(c, a, b)` / `CASE` | `IF(c, a, b)` / `CASE` | `CASE` |\n| 字符串拼接 | `a || b` | `CONCAT(a, b)` | `a || b` |\n| 分页 | `LIMIT n OFFSET k` | `LIMIT k, n` | `LIMIT n OFFSET k` |\n| 空值 | `IFNULL` / `COALESCE` | `IFNULL` / `COALESCE` | `COALESCE` |\n\n```sql\n-- SQLite 写法，本页可直接运行\nSELECT id,\n       julianday('2024-02-01') - julianday(created_at) AS days_before\nFROM orders\nORDER BY id\nLIMIT 5;\n```\n\n- 只换函数名，不要…"
+      "body": "同一件事，三种库怎么写。\n\n本课程**以 MySQL 为主讲方言**；沙箱是 SQLite，所以每节同时给出“MySQL 写法”和“本页可运行（SQLite）”两版。换库时按下面这张表替换函数，**逻辑不变**。\n\n| 需求 | MySQL（主讲） | SQLite（本沙箱） | PostgreSQL |\n|---|---|---|---|\n| 日期差（天） | `DATEDIFF(a, b)` | `julianday(a) - julianday(b)` | `a::date - b::date` |\n| 日期格式化 | `DATE_FORMAT(d, '%Y-%m')` | `strftime('%Y-%m', d)` | `to_char(d, 'YYYY-MM')` |\n| 条件取值 | `IF(c, a, b)` / `CASE` | `iif(c, a, b)` / `CASE` | `CASE` |\n| 字符串拼接 | `CONCAT(a, b)` | `a || b` | `a || b` |\n| 分页 | `LIMIT k, n` | `LIMIT n OFFSET k` | `LIMIT n OFFSET k` |\n| 空值 | `IFNULL` / `COALESCE` | `IFNULL` / `COALESCE` | `COALESCE` |\n\n```sql\n-- SQLite 写法，本页可直接运行（MySQL 版见页面 ② 的上半部分）\nSELECT id,\n       julianday('2024-02-01') - julianday(cr…"
     },
     {
       "id": "ds_shop",
