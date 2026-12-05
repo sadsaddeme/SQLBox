@@ -3,8 +3,14 @@ from __future__ import annotations
 
 import config  # noqa: F401  先加载 .env
 
-from fastapi import FastAPI
+import json
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 import coach
@@ -15,8 +21,12 @@ import interview
 import llm
 import question_agent
 import sandbox
+import security
 import user_state
 from sandbox import SandboxError
+
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+log = logging.getLogger("sqlbox")
 
 app = FastAPI(title="SQLBox API", version="0.1.0")
 app.add_middleware(
@@ -25,6 +35,42 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    """API Key + 限流 + request_id + JSON 访问日志。"""
+    request_id = uuid.uuid4().hex[:12]
+    started = time.monotonic()
+    path = request.url.path
+    ip = request.client.host if request.client else "unknown"
+
+    if path.startswith("/api") and path != "/api/health":
+        if not security.check_key(request.headers.get("X-API-Key")):
+            return JSONResponse(
+                {"detail": "invalid api key"},
+                status_code=401,
+                headers={"X-Request-ID": request_id},
+            )
+        if not security.allow(ip):
+            return JSONResponse(
+                {"detail": "rate limit exceeded, retry in 60s"},
+                status_code=429,
+                headers={"X-Request-ID": request_id, "Retry-After": "60"},
+            )
+
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    log.info(json.dumps({
+        "ts": round(time.time(), 3),
+        "request_id": request_id,
+        "method": request.method,
+        "path": path,
+        "status": response.status_code,
+        "ms": int((time.monotonic() - started) * 1000),
+        "ip": ip,
+    }, ensure_ascii=False))
+    return response
 
 # 启动即校验题库：任何一条 reference_sql 跑不出来 -> 直接启动失败
 _EXERCISES = exercises.load()
@@ -117,6 +163,7 @@ def health() -> dict:
         "interview": len(_INTERVIEW),
         "datasets": [{"key": k, "label": v["label"]} for k, v in DATASETS.items()],
         "llm": "configured" if llm.enabled() else "absent",
+        "security": security.status(),
         "db": sandbox.DB_PATH.name,
     }
 

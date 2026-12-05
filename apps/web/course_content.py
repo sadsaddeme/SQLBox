@@ -296,7 +296,7 @@ SELECT name, price, price * 2 AS double_price FROM products;
 
 - `AS` 起别名，结果表的列名更可读；
 - 计算列不落库，只是查询时算出来；
-- 常用：加减乘除、字符串拼接（SQLite 用 `||`）。
+- 常用：加减乘除、字符串拼接（SQLite 用 `||`，MySQL 用 `CONCAT(a,b)`，PostgreSQL 也用 `||`）。
 
 **常见坑**：中文别名建议加引号（`AS "价格"`），避免和保留字或特殊字符冲突；不加通常也能跑。
 """,
@@ -340,6 +340,7 @@ LIMIT 3 OFFSET 3;
 
 - `LIMIT n` 取 n 行，`OFFSET k` 跳过前 k 行；
 - 分页公式：第 p 页、每页 n 条 → `LIMIT n OFFSET (p-1)*n`；
+- **方言**：MySQL 支持 `LIMIT k, n`，SQL Server 用 `OFFSET k ROWS FETCH NEXT n ROWS ONLY`。
 - 没有 `ORDER BY` 时，`OFFSET` 的结果不稳定。
 
 **常见坑**：先排序再分页，否则翻页会出现重复或漏行。
@@ -451,7 +452,7 @@ FROM users;
 
 - `substr(s, 起始位置, 长度)`：位置从 1 开始；
 - `length(s)` 返回字符数；
-- `||` 拼接：`SELECT name || '（' || city || '）' FROM users;`；
+- `||` 拼接：`SELECT name || '（' || city || '）' FROM users;`（MySQL 用 `CONCAT(name,'（',city,'）')`）；
 - `LIKE` 做模糊匹配，`%` 任意多个字符。
 
 **常见坑**：`substr` 的位置从 1 开始，不是 0。
@@ -476,6 +477,7 @@ LIMIT 5;
 - `substr(created_at,1,7)` 取 `YYYY-MM`；
 - `julianday(a) - julianday(b)` 得到相差天数；
 - 日期是字符串时，可以直接用 `>=`、`<` 比较。
+- **方言**：`julianday` / `strftime` 是 SQLite 的；MySQL 用 `DATEDIFF(a,b)`、`DATE_FORMAT`，PostgreSQL 用 `a::date - b::date`、`to_char`。
 
 **常见坑**：日期格式不统一（`2024/1/5` 与 `2024-01-05`）会导致比较出错。
 """,
@@ -712,6 +714,8 @@ WHERE o.created_at > f.first_at;
 
 **占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。
 
+**方言**：`julianday` 是 SQLite 的；MySQL 用 `DATEDIFF(o.created_at, f.first_at)`，PostgreSQL 直接 `o.created_at::date - f.first_at::date`。
+
 **说明**：全库 52 笔订单分布在 52 个不同日期，没有连续两天；2024 年起基本每 3 天一笔，2023 段间隔 8–18 天。所以演示用“30 日复购”，套路与次日留存相同。
 """,
         "sql": "WITH first AS (SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id) SELECT COUNT(DISTINCT f.user_id) AS buyers, COUNT(DISTINCT CASE WHEN julianday(o.created_at) - julianday(f.first_at) BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d FROM first f JOIN orders o ON o.user_id = f.user_id WHERE o.created_at > f.first_at;",
@@ -744,6 +748,8 @@ ORDER BY monetary DESC;
 拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。
 
 **业务里常见**：运营分层、精准触达；面试常问“怎么用 SQL 做用户分层”。
+
+**方言**：`julianday` → MySQL `DATEDIFF('2024-06-01', MAX(o.created_at))`；PostgreSQL 用日期直接相减。
 """,
         "sql": "SELECT u.name, COUNT(*) AS freq, SUM(o.amount) AS monetary, CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency_days FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.id, u.name ORDER BY monetary DESC LIMIT 5;",
         "exercises": ["mix_02"],
@@ -912,12 +918,49 @@ SELECT ROUND(1.0 * SUM(CASE WHEN COALESCE(repay_date, '2024-07-31') > due_date
 FROM loans;
 ```
 
+**方言**：`julianday` → MySQL `DATEDIFF(COALESCE(repay_date,'2024-07-31'), due_date)`；PostgreSQL 用日期相减。
+
 **常见坑**：直接比较字符串日期，格式不一致时会算错。
 """,
         "sql": "SELECT customer, amount, due_date, repay_date, CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days FROM loans WHERE COALESCE(repay_date, '2024-07-31') > due_date ORDER BY overdue_days DESC;",
         "exercises": ["loan_10", "loan_11"],
     },
+    {
+        "key": "s38",
+        "title": "第 38 节 · 方言差异：SQLite / MySQL / PostgreSQL",
+        "summary": "同一件事，三种库怎么写。",
+        "dataset": "shop",
+        "tables": ["orders"],
+        "body": """
+本课程所有示例都在 **SQLite** 上运行。换库时按下面这张表替换函数，**逻辑不变**。
+
+| 需求 | SQLite | MySQL | PostgreSQL |
+|---|---|---|---|
+| 日期差（天） | `julianday(a) - julianday(b)` | `DATEDIFF(a, b)` | `a::date - b::date` |
+| 日期格式化 | `strftime('%Y-%m', d)` | `DATE_FORMAT(d, '%Y-%m')` | `to_char(d, 'YYYY-MM')` |
+| 条件取值 | `iif(c, a, b)` / `CASE` | `IF(c, a, b)` / `CASE` | `CASE` |
+| 字符串拼接 | `a || b` | `CONCAT(a, b)` | `a || b` |
+| 分页 | `LIMIT n OFFSET k` | `LIMIT k, n` | `LIMIT n OFFSET k` |
+| 空值 | `IFNULL` / `COALESCE` | `IFNULL` / `COALESCE` | `COALESCE` |
+
+```sql
+-- SQLite 写法，本页可直接运行
+SELECT id,
+       julianday('2024-02-01') - julianday(created_at) AS days_before
+FROM orders
+ORDER BY id
+LIMIT 5;
+```
+
+- 只换函数名，不要换逻辑；
+- 写 SQL 前先问一句“目标库是什么”，尤其是日期和分页；
+- 本沙箱只支持 SQLite，其他方言只作对照，不能在这里运行。
+""",
+        "sql": "SELECT id, julianday('2024-02-01') - julianday(created_at) AS days_before FROM orders ORDER BY id LIMIT 5;",
+        "exercises": ["func_05"],
+    },
 ]
+
 
 
 def get(key: str) -> dict:

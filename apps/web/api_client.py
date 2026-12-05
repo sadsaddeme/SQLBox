@@ -2,8 +2,25 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
-import requests
+
+def _load_env() -> None:
+    """让 Streamlit 进程也能读到根目录 .env（API Key 等）。"""
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if not env.exists():
+        return
+    for raw in env.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_env()
+
+import requests  # noqa: E402
 
 BASE = os.getenv("SQL_API_URL", "http://127.0.0.1:8000").rstrip("/")
 TIMEOUT = 25
@@ -13,13 +30,18 @@ class ApiError(RuntimeError):
     pass
 
 
+def _headers() -> dict:
+    key = os.getenv("SQLBOX_API_KEY", "").strip()
+    return {"X-API-Key": key} if key else {}
+
+
 def _request(method: str, path: str, payload: dict | None = None) -> dict:
     url = f"{BASE}{path}"
     try:
         if method == "GET":
-            resp = requests.get(url, timeout=TIMEOUT)
+            resp = requests.get(url, timeout=TIMEOUT, headers=_headers())
         else:
-            resp = requests.post(url, json=payload or {}, timeout=TIMEOUT)
+            resp = requests.post(url, json=payload or {}, timeout=TIMEOUT, headers=_headers())
         if resp.status_code >= 400:
             detail = ""
             try:

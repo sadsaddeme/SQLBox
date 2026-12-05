@@ -102,7 +102,7 @@
       "title": "第 13 节 · 别名与计算列",
       "topic": "别名与计算列",
       "dataset": "shop",
-      "body": "SELECT 里可以直接算，再起个名字。\n\n**一句话**：SELECT 后面不只放列名，也可以放算式。\n\n```sql\nSELECT name, price, price * 2 AS double_price FROM products;\n```\n\n- `AS` 起别名，结果表的列名更可读；\n- 计算列不落库，只是查询时算出来；\n- 常用：加减乘除、字符串拼接（SQLite 用 `||`）。\n\n**常见坑**：中文别名建议加引号（`AS \"价格\"`），避免和保留字或特殊字符冲突；不加通常也能跑。"
+      "body": "SELECT 里可以直接算，再起个名字。\n\n**一句话**：SELECT 后面不只放列名，也可以放算式。\n\n```sql\nSELECT name, price, price * 2 AS double_price FROM products;\n```\n\n- `AS` 起别名，结果表的列名更可读；\n- 计算列不落库，只是查询时算出来；\n- 常用：加减乘除、字符串拼接（SQLite 用 `||`，MySQL 用 `CONCAT(a,b)`，PostgreSQL 也用 `||`）。\n\n**常见坑**：中文别名建议加引号（`AS \"价格\"`），避免和保留字或特殊字符冲突；不加通常也能跑。"
     },
     {
       "id": "s14",
@@ -118,7 +118,7 @@
       "title": "第 15 节 · LIMIT 与 OFFSET 分页",
       "topic": "LIMIT 与 OFFSET 分页",
       "dataset": "shop",
-      "body": "取一段，而不是从头取。\n\n```sql\nSELECT name, price FROM products\nORDER BY price DESC, id ASC\nLIMIT 3 OFFSET 3;\n```\n\n- `LIMIT n` 取 n 行，`OFFSET k` 跳过前 k 行；\n- 分页公式：第 p 页、每页 n 条 → `LIMIT n OFFSET (p-1)*n`；\n- 没有 `ORDER BY` 时，`OFFSET` 的结果不稳定。\n\n**常见坑**：先排序再分页，否则翻页会出现重复或漏行。"
+      "body": "取一段，而不是从头取。\n\n```sql\nSELECT name, price FROM products\nORDER BY price DESC, id ASC\nLIMIT 3 OFFSET 3;\n```\n\n- `LIMIT n` 取 n 行，`OFFSET k` 跳过前 k 行；\n- 分页公式：第 p 页、每页 n 条 → `LIMIT n OFFSET (p-1)*n`；\n- **方言**：MySQL 支持 `LIMIT k, n`，SQL Server 用 `OFFSET k ROWS FETCH NEXT n ROWS ONLY`。\n- 没有 `ORDER BY` 时，`OFFSET` 的结果不稳定。\n\n**常见坑**：先排序再分页，否则翻页会出现重复或漏行。"
     },
     {
       "id": "s16",
@@ -158,7 +158,7 @@
       "title": "第 20 节 · 字符串函数",
       "topic": "字符串函数",
       "dataset": "shop",
-      "body": "截取、长度、拼接。\n\n```sql\nSELECT name, length(name) AS len, substr(name, 1, 1) AS first_char\nFROM users;\n```\n\n- `substr(s, 起始位置, 长度)`：位置从 1 开始；\n- `length(s)` 返回字符数；\n- `||` 拼接：`SELECT name || '（' || city || '）' FROM users;`；\n- `LIKE` 做模糊匹配，`%` 任意多个字符。\n\n**常见坑**：`substr` 的位置从 1 开始，不是 0。"
+      "body": "截取、长度、拼接。\n\n```sql\nSELECT name, length(name) AS len, substr(name, 1, 1) AS first_char\nFROM users;\n```\n\n- `substr(s, 起始位置, 长度)`：位置从 1 开始；\n- `length(s)` 返回字符数；\n- `||` 拼接：`SELECT name || '（' || city || '）' FROM users;`（MySQL 用 `CONCAT(name,'（',city,'）')`）；\n- `LIKE` 做模糊匹配，`%` 任意多个字符。\n\n**常见坑**：`substr` 的位置从 1 开始，不是 0。"
     },
     {
       "id": "s21",
@@ -166,7 +166,7 @@
       "title": "第 21 节 · 日期函数",
       "topic": "日期函数",
       "dataset": "shop",
-      "body": "算间隔、取月份。\n\n```sql\nSELECT id, created_at,\n       julianday(created_at) - julianday('2024-01-01') AS days_since\nFROM orders\nORDER BY id\nLIMIT 5;\n```\n\n- `substr(created_at,1,7)` 取 `YYYY-MM`；\n- `julianday(a) - julianday(b)` 得到相差天数；\n- 日期是字符串时，可以直接用 `>=`、`<` 比较。\n\n**常见坑**：日期格式不统一（`2024/1/5` 与 `2024-01-05`）会导致比较出错。"
+      "body": "算间隔、取月份。\n\n```sql\nSELECT id, created_at,\n       julianday(created_at) - julianday('2024-01-01') AS days_since\nFROM orders\nORDER BY id\nLIMIT 5;\n```\n\n- `substr(created_at,1,7)` 取 `YYYY-MM`；\n- `julianday(a) - julianday(b)` 得到相差天数；\n- 日期是字符串时，可以直接用 `>=`、`<` 比较。\n- **方言**：`julianday` / `strftime` 是 SQLite 的；MySQL 用 `DATEDIFF(a,b)`、`DATE_FORMAT`，PostgreSQL 用 `a::date - b::date`、`to_char`。\n\n**常见坑**：日期格式不统一（`2024/1/5` 与 `2024-01-05`）会导致比较出错。"
     },
     {
       "id": "s22",
@@ -238,7 +238,7 @@
       "title": "第 30 节 · 业务指标：留存与占比",
       "topic": "业务指标：留存与占比",
       "dataset": "shop",
-      "body": "次日留存怎么算，占比怎么算。\n\n**复购的标准写法**（以“首单后 30 天内再次下单”为例）：\n\n```sql\nWITH first AS (\n  SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id\n)\nSELECT COUNT(DISTINCT f.user_id) AS buyers,\n       COUNT(DISTINCT CASE WHEN julianday(o.created_at) - julianday(f.first_at)\n                                BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d\nFROM first f JOIN orders o ON o.user_id = f.user_id\nWHERE o.created_at > f.first_at;\n```\n\n- 分母是**首单用户数**，不是订单行数；\n- 分子是**同一批用户里 30 天内又下过单的人**（去重）；\n- 复购率 = `repeat_30d * 1.0 / buyers`。\n\n**次日留存的通用套路**：\n\n1. 定义“活跃日”（这里是下单日）；\n2. 自连接：同一用户、日期差 = 1；\n3. 留存率 = 次日仍活跃的用户数 ÷ 当日活跃用户数。\n\n**占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。\n\n**说明**：全库 52 笔订单分布在 52 个不同日期，没有连续两天…"
+      "body": "次日留存怎么算，占比怎么算。\n\n**复购的标准写法**（以“首单后 30 天内再次下单”为例）：\n\n```sql\nWITH first AS (\n  SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id\n)\nSELECT COUNT(DISTINCT f.user_id) AS buyers,\n       COUNT(DISTINCT CASE WHEN julianday(o.created_at) - julianday(f.first_at)\n                                BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d\nFROM first f JOIN orders o ON o.user_id = f.user_id\nWHERE o.created_at > f.first_at;\n```\n\n- 分母是**首单用户数**，不是订单行数；\n- 分子是**同一批用户里 30 天内又下过单的人**（去重）；\n- 复购率 = `repeat_30d * 1.0 / buyers`。\n\n**次日留存的通用套路**：\n\n1. 定义“活跃日”（这里是下单日）；\n2. 自连接：同一用户、日期差 = 1；\n3. 留存率 = 次日仍活跃的用户数 ÷ 当日活跃用户数。\n\n**占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。\n\n**方言**：`julianday` 是 SQLite 的；MySQL…"
     },
     {
       "id": "s31",
@@ -246,7 +246,7 @@
       "title": "第 31 节 · 用户分层（简化 RFM）",
       "topic": "用户分层（简化 RFM）",
       "dataset": "shop",
-      "body": "用三个维度给用户分组。\n\n**RFM 简化版**\n\n- **R**（Recency）：最近一次下单距今多少天；\n- **F**（Frequency）：下单次数；\n- **M**（Monetary）：累计金额。\n\n```sql\nSELECT u.name,\n       COUNT(*) AS freq,\n       SUM(o.amount) AS monetary,\n       CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency\nFROM users u JOIN orders o ON o.user_id = u.id\nGROUP BY u.id, u.name\nORDER BY monetary DESC;\n```\n\n> **统计日**：这里固定为 `2024-06-01`（数据集截止日）。换数据时改成 `date('now')` 或你的统计日，否则 recency 会失真。\n\n拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。\n\n**业务里常见**：运营分层、精准触达；面试常问“怎么用 SQL 做用户分层”。"
+      "body": "用三个维度给用户分组。\n\n**RFM 简化版**\n\n- **R**（Recency）：最近一次下单距今多少天；\n- **F**（Frequency）：下单次数；\n- **M**（Monetary）：累计金额。\n\n```sql\nSELECT u.name,\n       COUNT(*) AS freq,\n       SUM(o.amount) AS monetary,\n       CAST(julianday('2024-06-01') - julianday(MAX(o.created_at)) AS INTEGER) AS recency\nFROM users u JOIN orders o ON o.user_id = u.id\nGROUP BY u.id, u.name\nORDER BY monetary DESC;\n```\n\n> **统计日**：这里固定为 `2024-06-01`（数据集截止日）。换数据时改成 `date('now')` 或你的统计日，否则 recency 会失真。\n\n拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。\n\n**业务里常见**：运营分层、精准触达；面试常问“怎么用 SQL 做用户分层”。\n\n**方言**：`julianday` → MySQL `DATEDIFF('2024-06-01', MAX(o.created_at))`；PostgreSQL 用日期直接相减。"
     },
     {
       "id": "s32",
@@ -294,7 +294,15 @@
       "title": "第 37 节 · 逾期与账期",
       "topic": "逾期与账期",
       "dataset": "loan",
-      "body": "用日期差判断逾期，用 CASE 算逾期率。\n\n**逾期 = 实际还款日 > 到期日**；没还的用统计日代替：\n\n```sql\nSELECT customer, amount,\n       CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days\nFROM loans\nWHERE COALESCE(repay_date, '2024-07-31') > due_date;\n```\n\n- `COALESCE(repay_date, 统计日)` 处理\"还没还\"；\n- 逾期率 = 逾期笔数 ÷ 总笔数；\n- 账期分析还能算：平均逾期天数、逾期金额分布。\n\n逾期率（实测 7 笔里逾期 4 笔 = 0.5714）：\n\n```sql\nSELECT ROUND(1.0 * SUM(CASE WHEN COALESCE(repay_date, '2024-07-31') > due_date\n                            THEN 1 ELSE 0 END) / COUNT(*), 4) AS overdue_rate\nFROM loans;\n```\n\n**常见坑**：直接比较字符串日期，格式不一致时会算错。"
+      "body": "用日期差判断逾期，用 CASE 算逾期率。\n\n**逾期 = 实际还款日 > 到期日**；没还的用统计日代替：\n\n```sql\nSELECT customer, amount,\n       CAST(julianday(COALESCE(repay_date, '2024-07-31')) - julianday(due_date) AS INTEGER) AS overdue_days\nFROM loans\nWHERE COALESCE(repay_date, '2024-07-31') > due_date;\n```\n\n- `COALESCE(repay_date, 统计日)` 处理\"还没还\"；\n- 逾期率 = 逾期笔数 ÷ 总笔数；\n- 账期分析还能算：平均逾期天数、逾期金额分布。\n\n逾期率（实测 7 笔里逾期 4 笔 = 0.5714）：\n\n```sql\nSELECT ROUND(1.0 * SUM(CASE WHEN COALESCE(repay_date, '2024-07-31') > due_date\n                            THEN 1 ELSE 0 END) / COUNT(*), 4) AS overdue_rate\nFROM loans;\n```\n\n**方言**：`julianday` → MySQL `DATEDIFF(COALESCE(repay_date,'2024-07-31'), due_date)`；PostgreSQL 用日期相减。\n\n**常见坑**：直接比较字符串日期，格式不一致时会算错。"
+    },
+    {
+      "id": "s38",
+      "type": "concept",
+      "title": "第 38 节 · 方言差异：SQLite / MySQL / PostgreSQL",
+      "topic": "方言差异：SQLite / MySQL / PostgreSQL",
+      "dataset": "shop",
+      "body": "同一件事，三种库怎么写。\n\n本课程所有示例都在 **SQLite** 上运行。换库时按下面这张表替换函数，**逻辑不变**。\n\n| 需求 | SQLite | MySQL | PostgreSQL |\n|---|---|---|---|\n| 日期差（天） | `julianday(a) - julianday(b)` | `DATEDIFF(a, b)` | `a::date - b::date` |\n| 日期格式化 | `strftime('%Y-%m', d)` | `DATE_FORMAT(d, '%Y-%m')` | `to_char(d, 'YYYY-MM')` |\n| 条件取值 | `iif(c, a, b)` / `CASE` | `IF(c, a, b)` / `CASE` | `CASE` |\n| 字符串拼接 | `a || b` | `CONCAT(a, b)` | `a || b` |\n| 分页 | `LIMIT n OFFSET k` | `LIMIT k, n` | `LIMIT n OFFSET k` |\n| 空值 | `IFNULL` / `COALESCE` | `IFNULL` / `COALESCE` | `COALESCE` |\n\n```sql\n-- SQLite 写法，本页可直接运行\nSELECT id,\n       julianday('2024-02-01') - julianday(created_at) AS days_before\nFROM orders\nORDER BY id\nLIMIT 5;\n```\n\n- 只换函数名，不要…"
     },
     {
       "id": "ds_shop",

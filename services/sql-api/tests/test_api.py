@@ -114,6 +114,23 @@ def test_wiki_error_mapping():
     assert card_for_error("timeout") == "err_timeout"
 
 
+def test_api_key_and_rate_limit(monkeypatch):
+    import security
+
+    security.reset()
+    monkeypatch.setenv("SQLBOX_API_KEY", "secret")
+    assert client.get("/api/exercises").status_code == 401
+    assert client.get("/api/exercises", headers={"X-API-Key": "secret"}).status_code == 200
+
+    monkeypatch.setenv("SQLBOX_API_KEY", "")
+    monkeypatch.setenv("SQLBOX_RATE_LIMIT", "2")
+    security.reset()
+    assert client.get("/api/wiki/stats").status_code == 200
+    assert client.get("/api/wiki/stats").status_code == 200
+    assert client.get("/api/wiki/stats").status_code == 429
+    security.reset()
+
+
 def test_mastery_is_conservative_on_small_sample():
     user = "mastery-new"
     client.post("/api/agent/start", json={"session_id": "m1", "exercise_id": "select_01"})
