@@ -18,7 +18,25 @@ def _load_env() -> None:
         os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
+def _load_secrets() -> None:
+    """Streamlit Cloud 用 Secrets 注入，本地用 .env；两者都转成环境变量。"""
+    try:
+        import streamlit as st
+
+        for key in ("SQL_API_URL", "SQLBOX_API_KEY"):
+            if key in os.environ:
+                continue
+            try:
+                value = st.secrets[key]
+            except Exception:  # noqa: BLE001
+                continue
+            os.environ[key] = str(value)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 _load_env()
+_load_secrets()
 
 import requests  # noqa: E402
 

@@ -5,13 +5,16 @@ import config  # noqa: F401  先加载 .env
 
 import json
 import logging
+import os
 import time
 import uuid
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import coach
 import comparator
@@ -32,36 +35,88 @@ log = logging.getLogger("sqlbox")
 app = FastAPI(title="SQLBox API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8501", "http://127.0.0.1:8501"],
+    allow_origins=security.origins(),
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*", "X-API-Key", "X-Request-ID"],
 )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_handler(request: Request, exc: StarletteHTTPException):
+    request_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+    return JSONResponse(
+        {"detail": exc.detail, "request_id": request_id},
+        status_code=exc.status_code,
+        headers={"X-Request-ID": request_id},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    request_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+    return JSONResponse(
+        {"detail": "invalid request", "errors": exc.errors()[:3], "request_id": request_id},
+        status_code=422,
+        headers={"X-Request-ID": request_id},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception):
+    request_id = getattr(request.state, "request_id", uuid.uuid4().hex[:12])
+    log.error(json.dumps({
+        "request_id": request_id,
+        "error": type(exc).__name__,
+        "message": str(exc)[:200],
+        "path": request.url.path,
+    }, ensure_ascii=False))
+    return JSONResponse(
+        {"detail": "internal error", "request_id": request_id},
+        status_code=500,
+        headers={"X-Request-ID": request_id},
+    )
 
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
     """API Key + 限流 + request_id + JSON 访问日志。"""
     request_id = uuid.uuid4().hex[:12]
+    request.state.request_id = request_id
     started = time.monotonic()
     path = request.url.path
     ip = request.client.host if request.client else "unknown"
+    if os.getenv("SQLBOX_TRUST_PROXY", "").strip() in {"1", "true", "yes"}:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            ip = forwarded.split(",")[0].strip()
+
+    length = request.headers.get("content-length")
+    if length and length.isdigit() and int(length) > 1_000_000:
+        return JSONResponse(
+            {"detail": "request body too large", "request_id": request_id},
+            status_code=413,
+            headers={"X-Request-ID": request_id},
+        )
 
     if path.startswith("/api") and path != "/api/health":
         if not security.check_key(request.headers.get("X-API-Key")):
             return JSONResponse(
-                {"detail": "invalid api key"},
+                {"detail": "invalid api key", "request_id": request_id},
                 status_code=401,
                 headers={"X-Request-ID": request_id},
             )
         if not security.allow(ip):
             return JSONResponse(
-                {"detail": "rate limit exceeded, retry in 60s"},
+                {"detail": "rate limit exceeded, retry in 60s", "request_id": request_id},
                 status_code=429,
                 headers={"X-Request-ID": request_id, "Retry-After": "60"},
             )
 
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
     log.info(json.dumps({
         "ts": round(time.time(), 3),
         "request_id": request_id,

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: sqlbox-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --app-dir services/sql-api --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: LLM_MODEL
+        value: deepseek-chat
+      - key: SQLBOX_RATE_LIMIT
+        value: "10"
+      - key: SQLBOX_TRUST_PROXY
+        value: "1"
+      - key: SQLBOX_API_KEY
+        sync: false
+      - key: SQLBOX_CORS_ORIGINS
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false

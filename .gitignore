@@ -4,6 +4,11 @@ __pycache__/
 .pytest_cache/
 .env
 *.db
+# 静态数据集要进仓库（部署时直接可用）；运行时库仍然忽略
+!services/sql-api/data/*.db
+services/sql-api/data/observability.db
+services/sql-api/state.db
+services/sql-api/data/generated.json
 logs/
 .streamlit/secrets.toml
 .DS_Store

@@ -125,6 +125,32 @@ def test_observability_summary():
     assert "stop_reasons" in summary
 
 
+def test_unhandled_error_returns_json(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import main
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(main.agent_core, "run", boom)
+    safe = TestClient(main.app, raise_server_exceptions=False)
+    resp = safe.post(
+        "/api/agent/trace",
+        json={"goal": "x", "exercise_id": "join_03", "sql": "SELECT 1"},
+    )
+    assert resp.status_code == 500
+    assert resp.json()["detail"] == "internal error"
+    assert resp.headers.get("X-Request-ID")
+
+
+def test_cors_origins_from_env(monkeypatch):
+    import security
+
+    monkeypatch.setenv("SQLBOX_CORS_ORIGINS", "https://a.example, https://b.example")
+    assert security.origins() == ["https://a.example", "https://b.example"]
+
+
 def test_api_key_and_rate_limit(monkeypatch):
     import security
 
