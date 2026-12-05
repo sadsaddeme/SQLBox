@@ -12,3 +12,6 @@ services/sql-api/data/generated.json
 logs/
 .streamlit/secrets.toml
 .DS_Store
+
+# 第三方题库只作本地参考，不进仓库
+参考题库/
