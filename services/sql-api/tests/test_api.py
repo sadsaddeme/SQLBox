@@ -103,7 +103,15 @@ def test_wiki_search_and_stats():
     assert "s10" in [h["id"] for h in data["hits"][:3]]
 
     stats = client.get("/api/wiki/stats").json()
-    assert stats["cards"] >= 50
+    assert stats["cards"] >= 60
+
+
+def test_wiki_error_mapping():
+    from wiki_agent import card_for_error
+
+    assert card_for_error("unknown_column") == "err_column"
+    assert card_for_error("not_select") == "err_permission"
+    assert card_for_error("timeout") == "err_timeout"
 
 
 def test_mastery_is_conservative_on_small_sample():

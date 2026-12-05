@@ -1,4 +1,4 @@
-"""课程正文：12 节，每节都是「原表 -> SQL -> 结果表」，自动运行，不需要用户输入。
+"""课程正文：37 节，每节都是「原表 -> SQL -> 结果表」，自动运行，不需要用户输入。
 
 讲解顺序参考 SQLBolt（概念短、例子小、立刻看到结果），
 示例 SQL 与 36 道练习题**不重复**。
@@ -43,7 +43,7 @@ SELECT 列 FROM 表 WHERE 条件;
 - 文本要加单引号：`WHERE category = '电子'`；
 - 数字不要加引号：`WHERE amount >= 300`。
 
-**常见坑**：条件写错不会报错，只会返回空结果——先看数据长什么样。
+**常见坑**：值或类型不对，通常返回空结果；列名、表名写错会直接报错——先看数据长什么样。
 """,
         "sql": "SELECT id, amount FROM orders WHERE amount >= 300 ORDER BY amount DESC;",
         "exercises": ["select_02", "select_03"],
@@ -58,7 +58,7 @@ SELECT 列 FROM 表 WHERE 条件;
 -- 候选值
 SELECT name FROM products WHERE category IN ('办公', '家居');
 -- 区间（包含两端）
-SELECT name FROM orders WHERE amount BETWEEN 100 AND 300;
+SELECT id, amount FROM orders WHERE amount BETWEEN 100 AND 300;
 -- 模糊匹配
 SELECT name FROM users WHERE name LIKE '王%';
 ```
@@ -84,9 +84,9 @@ SELECT DISTINCT category FROM products;
 
 - 只对“整行”去重：`SELECT DISTINCT category, price` 是两个字段的组合去重；
 - 想知道“有哪些类目”，就用它；
-- 数据量大时 `DISTINCT` 有开销，能先过滤就先生过。
+- 数据量大时 `DISTINCT` 有开销，能先过滤就先过滤。
 
-**常见坑**：`DISTINCT` 不是函数，不能写成 `DISTINCT(category)`。
+**常见坑**：`SELECT DISTINCT(category)` 语法上能跑（括号只是把表达式括起来），但 `DISTINCT` 是修饰语、不是函数，别依赖这种写法。
 """,
         "sql": "SELECT DISTINCT category FROM products;",
         "exercises": ["select_04"],
@@ -152,6 +152,7 @@ GROUP BY category;
 - `COUNT(*)` 数行数，`SUM(x)` 求和，`AVG(x)` 求平均；
 - `GROUP BY` 之后的列，要么是分组列，要么是聚合结果；
 - 分组后想再排序，`ORDER BY` 写在 `GROUP BY` 后面。
+- 例：每个类目（分类）有多少商品 → 按 `category` 分组数行，就是上面这句。
 
 **常见坑**：`SELECT` 里出现非分组、非聚合的列，结果会不确定。
 """,
@@ -249,7 +250,7 @@ WHERE id IN (SELECT user_id FROM orders WHERE amount > 500);
 - 返回多值的子查询配 `IN` 或 `NOT IN`；
 - 子查询能解决的，JOIN 大多也能解决，先选读得懂的写法。
 
-**常见坑**：子查询返回多行却用 `=` 比较，会报错或结果不对。
+**常见坑**：子查询返回多行却用 `=` 比较，SQLite 不报错，只默默取第一行——结果看着有数，其实错了，比报错更难发现。
 """,
         "sql": "SELECT name FROM users WHERE id IN (SELECT user_id FROM orders WHERE amount > 900);",
         "exercises": ["sub_01", "sub_02", "sub_03", "sub_04", "sub_05"],
@@ -297,7 +298,7 @@ SELECT name, price, price * 2 AS double_price FROM products;
 - 计算列不落库，只是查询时算出来；
 - 常用：加减乘除、字符串拼接（SQLite 用 `||`）。
 
-**常见坑**：别名的中文要加引号（`AS "价格"`），不然可能报错。
+**常见坑**：中文别名建议加引号（`AS "价格"`），避免和保留字或特殊字符冲突；不加通常也能跑。
 """,
         "sql": "SELECT name, price, price * 2 AS double_price FROM products LIMIT 5;",
         "exercises": ["select_01"],
@@ -333,7 +334,7 @@ WHERE amount < 100 OR amount > 800;
         "body": """
 ```sql
 SELECT name, price FROM products
-ORDER BY price DESC
+ORDER BY price DESC, id ASC
 LIMIT 3 OFFSET 3;
 ```
 
@@ -491,6 +492,7 @@ LIMIT 5;
 SELECT id, amount,
        ROW_NUMBER() OVER (ORDER BY amount DESC, id ASC) AS rn
 FROM orders
+ORDER BY rn
 LIMIT 5;
 ```
 
@@ -501,7 +503,7 @@ LIMIT 5;
 
 **常见坑**：`ROW_NUMBER` 遇到并列不会同名次，要并列用 `RANK`/`DENSE_RANK`。
 """,
-        "sql": "SELECT id, amount, ROW_NUMBER() OVER (ORDER BY amount DESC, id ASC) AS rn FROM orders LIMIT 5;",
+        "sql": "SELECT id, amount, ROW_NUMBER() OVER (ORDER BY amount DESC, id ASC) AS rn FROM orders ORDER BY rn LIMIT 5;",
         "exercises": ["order_01"],
     },
     {
@@ -538,12 +540,12 @@ LIMIT 5;
         "body": """
 ```sql
 SELECT u.city,
-       COUNT(*) AS orders,
+       COUNT(*) AS order_cnt,
        ROUND(AVG(o.amount), 2) AS aov
 FROM users u
 JOIN orders o ON o.user_id = u.id
 GROUP BY u.city
-ORDER BY orders DESC, aov DESC;
+ORDER BY order_cnt DESC, aov DESC;
 ```
 
 这一节没有新语法，考的是**拆解问题的顺序**：
@@ -555,7 +557,7 @@ ORDER BY orders DESC, aov DESC;
 
 面试题大多是这个套路：**先定义粒度，再选指标，最后排序**。
 """,
-        "sql": "SELECT u.city, COUNT(*) AS orders, ROUND(AVG(o.amount), 2) AS aov FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY orders DESC, aov DESC;",
+        "sql": "SELECT u.city, COUNT(*) AS order_cnt, ROUND(AVG(o.amount), 2) AS aov FROM users u JOIN orders o ON o.user_id = u.id GROUP BY u.city ORDER BY order_cnt DESC, aov DESC;",
         "exercises": ["join_01", "group_04"],
     },
     {
@@ -577,7 +579,7 @@ SELECT name, upper(name), length(name), round(price * 1.1, 1)
 FROM products;
 ```
 
-**注意**：SQLite 的函数和 MySQL 不完全一样（比如没有 `IFNULL`，用 `COALESCE`）。
+**注意**：SQLite 和 MySQL 的函数不完全一样：没有 `DATE_FORMAT`（用 `strftime`），没有 `IF`（用 `iif` 或 `CASE`）；`IFNULL` 和 `COALESCE` 都有。
 """,
         "sql": "SELECT name, upper(name) AS name_up, length(name) AS len, round(price * 1.1, 1) AS price_up FROM products LIMIT 5;",
         "exercises": ["func_08"],
@@ -685,18 +687,22 @@ FROM (SELECT user_id, COUNT(*) AS cnt FROM orders GROUP BY user_id);
         "summary": "次日留存怎么算，占比怎么算。",
         "tables": ["orders"],
         "body": """
-**留存的标准写法**（以“首单后 30 天内复购”为例）：
+**复购的标准写法**（以“首单后 30 天内再次下单”为例）：
 
 ```sql
 WITH first AS (
-  SELECT user_id, MIN(created_at) AS f FROM orders GROUP BY user_id
+  SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id
 )
-SELECT COUNT(*) AS buyers,
-       SUM(CASE WHEN julianday(o.created_at) - julianday(f.f)
-                BETWEEN 1 AND 30 THEN 1 ELSE 0 END) AS repeat_30d
+SELECT COUNT(DISTINCT f.user_id) AS buyers,
+       COUNT(DISTINCT CASE WHEN julianday(o.created_at) - julianday(f.first_at)
+                                BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d
 FROM first f JOIN orders o ON o.user_id = f.user_id
-WHERE o.created_at > f.f;
+WHERE o.created_at > f.first_at;
 ```
+
+- 分母是**首单用户数**，不是订单行数；
+- 分子是**同一批用户里 30 天内又下过单的人**（去重）；
+- 复购率 = `repeat_30d * 1.0 / buyers`。
 
 **次日留存的通用套路**：
 
@@ -706,9 +712,9 @@ WHERE o.created_at > f.f;
 
 **占比**：`某部分 / 总量`，注意分母是去重后的用户还是订单。
 
-**说明**：当前数据每 3 天才有一笔订单，没有连续两天，所以演示用“30 日复购”，套路完全一样。
+**说明**：全库 52 笔订单分布在 52 个不同日期，没有连续两天；2024 年起基本每 3 天一笔，2023 段间隔 8–18 天。所以演示用“30 日复购”，套路与次日留存相同。
 """,
-        "sql": "WITH first AS (SELECT user_id, MIN(created_at) AS f FROM orders GROUP BY user_id) SELECT COUNT(*) AS buyers, SUM(CASE WHEN julianday(o.created_at) - julianday(f.f) BETWEEN 1 AND 30 THEN 1 ELSE 0 END) AS repeat_30d FROM first f JOIN orders o ON o.user_id = f.user_id WHERE o.created_at > f.f;",
+        "sql": "WITH first AS (SELECT user_id, MIN(created_at) AS first_at FROM orders GROUP BY user_id) SELECT COUNT(DISTINCT f.user_id) AS buyers, COUNT(DISTINCT CASE WHEN julianday(o.created_at) - julianday(f.first_at) BETWEEN 1 AND 30 THEN f.user_id END) AS repeat_30d FROM first f JOIN orders o ON o.user_id = f.user_id WHERE o.created_at > f.first_at;",
         "exercises": ["win_11"],
     },
     {
@@ -732,6 +738,8 @@ FROM users u JOIN orders o ON o.user_id = u.id
 GROUP BY u.id, u.name
 ORDER BY monetary DESC;
 ```
+
+> **统计日**：这里固定为 `2024-06-01`（数据集截止日）。换数据时改成 `date('now')` 或你的统计日，否则 recency 会失真。
 
 拿到三个指标后，可以用 `CASE WHEN` 打分、分群（高价值 / 沉睡 / 流失预警）。
 
@@ -895,6 +903,14 @@ WHERE COALESCE(repay_date, '2024-07-31') > due_date;
 - `COALESCE(repay_date, 统计日)` 处理"还没还"；
 - 逾期率 = 逾期笔数 ÷ 总笔数；
 - 账期分析还能算：平均逾期天数、逾期金额分布。
+
+逾期率（实测 7 笔里逾期 4 笔 = 0.5714）：
+
+```sql
+SELECT ROUND(1.0 * SUM(CASE WHEN COALESCE(repay_date, '2024-07-31') > due_date
+                            THEN 1 ELSE 0 END) / COUNT(*), 4) AS overdue_rate
+FROM loans;
+```
 
 **常见坑**：直接比较字符串日期，格式不一致时会算错。
 """,

@@ -288,7 +288,9 @@ def _citations(message: str) -> tuple[str, list[dict]]:
         return "", []
     if not hits:
         return "", []
-    text = "参考：" + "；".join(f"[{h['id']}] {h['title']}" for h in hits)
+    text = "参考：" + "；".join(
+        f"[{h['id']}] {h['title']}：{(h.get('snippet') or '')[:60]}" for h in hits
+    )
     return text, hits
 
 
