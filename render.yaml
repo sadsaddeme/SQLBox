@@ -12,7 +12,7 @@ services:
       - key: LLM_MODEL
         value: deepseek-chat
       - key: SQLBOX_RATE_LIMIT
-        value: "10"
+        value: "30"
       - key: SQLBOX_TRUST_PROXY
         value: "1"
       - key: SQLBOX_API_KEY

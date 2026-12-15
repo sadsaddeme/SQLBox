@@ -70,9 +70,21 @@ def api_guard() -> None:
         st.error(f"后端未启动。\n\n{exc}")
         st.code("powershell -ExecutionPolicy Bypass -File scripts/dev.ps1", language="powershell")
         st.stop()
+    try:
+        items = api.exercises()["items"]
+    except api.ApiError as exc:
+        st.error(
+            "后端可以连通，但读取题库失败。\n\n"
+            f"{exc}\n\n"
+            "排查：\n"
+            "1. 如果是 401：检查 Streamlit Cloud → Manage app → Settings → Secrets，"
+            "`SQLBOX_API_KEY` 必须和 Render 上完全一致（不要带引号、空格或换行）；\n"
+            "2. 如果是 429：说明触发了限流，等 1 分钟再刷新；\n"
+            "3. 改完 Secrets 后点 Reboot app。"
+        )
+        st.stop()
     st.session_state.api_ok = True
     st.session_state.api_info = info
-    items = api.exercises()["items"]
     st.session_state.exercise_ids = [item["id"] for item in items]
     st.session_state.exercise_meta = {item["id"]: item for item in items}
 
