@@ -1,4 +1,4 @@
-﻿param([switch]$SkipUI)
+param([switch]$SkipUI)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -17,3 +17,17 @@ if ($LASTEXITCODE -ne 0) { Write-Host "FAILED at secret scan" -ForegroundColor R
 Write-Host "[1/3] Validate question banks ..." -ForegroundColor Cyan
 & $py scripts\validate_exercises.py
 if ($LASTEXITCODE -ne 0) { Write-Host "FAILED at validate" -ForegroundColor Red; exit 1 }
+
+Write-Host "[2/3] Run pytest ..." -ForegroundColor Cyan
+& $py -m pytest services\sql-api\tests -q
+if ($LASTEXITCODE -ne 0) { Write-Host "FAILED at pytest" -ForegroundColor Red; exit 1 }
+
+if (-not $SkipUI) {
+    Write-Host "[3/3] UI smoke (needs API on 8000 and Web on 8501) ..." -ForegroundColor Cyan
+    & $py scripts\ui_smoke.py
+    if ($LASTEXITCODE -ne 0) { Write-Host "FAILED at UI smoke" -ForegroundColor Red; exit 1 }
+} else {
+    Write-Host "[3/3] UI smoke skipped" -ForegroundColor Yellow
+}
+
+Write-Host "ALL GREEN" -ForegroundColor Green
