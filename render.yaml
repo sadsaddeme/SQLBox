@@ -7,6 +7,8 @@ services:
     startCommand: uvicorn main:app --app-dir services/sql-api --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.9"
       - key: LLM_MODEL
         value: deepseek-chat
       - key: SQLBOX_RATE_LIMIT
@@ -16,6 +18,6 @@ services:
       - key: SQLBOX_API_KEY
         sync: false
       - key: SQLBOX_CORS_ORIGINS
-        sync: false
+        value: "http://localhost:8501"
       - key: DEEPSEEK_API_KEY
         sync: false
