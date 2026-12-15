@@ -18,6 +18,6 @@ services:
       - key: SQLBOX_API_KEY
         sync: false
       - key: SQLBOX_CORS_ORIGINS
-        value: "http://localhost:8501"
+        value: "https://sqlbox-aicoach.streamlit.app"
       - key: DEEPSEEK_API_KEY
         sync: false

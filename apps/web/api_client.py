@@ -41,7 +41,7 @@ _load_secrets()
 import requests  # noqa: E402
 
 BASE = os.getenv("SQL_API_URL", "http://127.0.0.1:8000").rstrip("/")
-TIMEOUT = 25
+TIMEOUT = 60
 
 
 class ApiError(RuntimeError):
@@ -70,7 +70,12 @@ def _request(method: str, path: str, payload: dict | None = None) -> dict:
             raise ApiError(f"后端返回 {resp.status_code}：{detail}")
         return resp.json()
     except requests.RequestException as exc:
-        raise ApiError(f"无法连接后端（{BASE}）。请先运行 scripts/dev.ps1。\n{exc}") from exc
+        raise ApiError(
+            f"无法连接后端（{BASE}）。\n"
+            "本地：请先运行 scripts/dev.ps1。\n"
+            "云端：确认 API 服务已启动；Render 免费层休眠后冷启动约 30–60 秒，刷新重试。"
+            f"\n{exc}"
+        ) from exc
 
 
 def get(path: str) -> dict:
