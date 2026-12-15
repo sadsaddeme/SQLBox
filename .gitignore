@@ -21,3 +21,7 @@ logs/
 
 # 第三方站点截图不进仓库
 docs/shots/nowcoder_*.png
+
+# 本地日志/个人启动词不进仓库
+agentapi.log
+新对话启动词.md
