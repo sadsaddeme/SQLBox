@@ -1,5 +1,8 @@
 # 13 Agent 架构：Tool Use / Function Calling / RAG / 微调 / MCP
 
+> 说明：本文部分内容涉及早期 Dify 编排方案；**Dify 最终未采用**，当前实现是本地 FastAPI 编排 + Streamlit，以 README 与 `docs/16_Agent框架v2.md` 为准。
+
+
 > 先纠正上一版的一个错误：**Tool Use 和 Function Calling 不是一回事。**
 > 前者是"让模型使用外部能力"的**模式**，后者是模型 API 提供的**调用协议**。
 > 本文按"概念 → 我们怎么实现 → 为什么"重写。

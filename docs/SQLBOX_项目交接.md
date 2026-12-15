@@ -1,5 +1,8 @@
 # SQLBox 项目交接
 
+> 说明：本文部分内容涉及早期 Dify 编排方案；**Dify 最终未采用**，当前实现是本地 FastAPI 编排 + Streamlit，以 README 与 `docs/16_Agent框架v2.md` 为准。
+
+
 > 给新对话/新协作者的第一份文件。
 > 读完这份，就应该知道：做什么、不做什么、怎么搭、先做哪一步。
 
@@ -342,7 +345,7 @@ README 和简历只写真实数据，不编用户/收入。
 
 ## 15. 新对话第一步
 
-1. 读 `README.md`、本文件、`02_Dify工作流.md`、`03_数据与API.md`；
+1. 读 `README.md`、本文件、`03_数据与API.md`；
 2. 先确认 20 题 schema 和题目；
 3. 写 FastAPI `/execute` + `/compare`；
 4. 再搭 Dify 练习流；

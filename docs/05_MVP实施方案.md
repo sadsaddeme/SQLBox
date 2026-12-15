@@ -1,5 +1,8 @@
 # 05 MVP 实施方案
 
+> 说明：本文部分内容涉及早期 Dify 编排方案；**Dify 最终未采用**，当前实现是本地 FastAPI 编排 + Streamlit，以 README 与 `docs/16_Agent框架v2.md` 为准。
+
+
 > 配套 `01_产品定义.md` ~ `04_14天开发计划.md`。本文只回答三件事：
 > **每一步具体怎么做、为什么这么做、做完怎么验收。**
 >
@@ -80,7 +83,6 @@ ASQLBox/
 │  ├─ build_db.py             # schema+seed → sqlbox.db
 │  ├─ validate_exercises.py   # 20 题自检
 │  └─ dev.ps1                 # 一键起两个进程
-├─ dify/workflows/            # sqlbox-chatflow.yml（后期，脱敏后）
 ├─ docs/                      # 01~06
 ├─ .env.example  .gitignore  README.md  LICENSE  新对话启动词.md
 └─ .venv/

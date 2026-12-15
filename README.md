@@ -1,200 +1,134 @@
 # SQLBox
 
-**Open-source AI SQL coach with a safe sandbox.**
-一个开源的 SQL 学习 Agent：课程、练习、上下文 Chatbot、面试题库，四个模块共用一套 SQL 执行与评测能力。
+**AI SQL 学习教练**：课程、练习、查缺补漏、面试，共用一套只读 SQL 沙箱与确定性判题。
 
-> 状态：设计阶段（尚未开始编码）
-> 前端：Streamlit（MVP）→ 后续可迁移 Next.js
-> 编排：Dify Chatflow
-> 执行：FastAPI + SQLite（只读沙箱）
-> License：MIT
+- 课程 **38 节**（MySQL 主讲，SQLite 可运行对照）
+- 练习 **196 题**（15 套业务库，1–4 星）
+- 面试 **61 题**（全困难，每场 3 题）
+- Wiki/RAG **65 张知识卡**（带引用）
+- 判题由沙箱 + 比较器完成，**模型不判对错**
+- 编排在本地 FastAPI 内完成（**未使用 Dify**）
 
----
-
-## 它解决什么问题
-
-SQL 初学者和求职者常见的问题不是“没有题”，而是：
-
-- 写完不知道对不对；
-- 错了不知道错在语法、字段、过滤还是 JOIN；
-- 看答案会了，下次还是不会；
-- 面试时不会在压力下写 SQL、说不清思路。
-
-SQLBox 的核心不是“再做一个题库”，而是：
-
-```text
-出题 → 用户写 SQL → 执行 → 比对结果
-→ 诊断错因 → 分级提示 → 下一题
-→ 错题进入面试报告
-```
+> 部署、交接与风险说明见 [docs/25_部署步骤.md](docs/25_部署步骤.md)、[docs/26_交接文档.md](docs/26_交接文档.md)。
 
 ---
 
-## 四个模块
+## 能做什么
 
-| 模块 | 范围 | 作用 |
-|---|---|---|
-| 基础课程 | 38 节：SELECT → 过滤 → 排序 → 聚合 → JOIN → 子查询 → 窗口 → CTE → 连续/CTR/逾期 | 拉新与知识体系 |
-| 练习题目 | 15 套业务库 + 196 题（1–4 星，含连续/留存/漏斗/环比/行转列/中位数） | 核心留存 |
-| 辅助 Chatbot | 内嵌课程/练习，只回答当前内容 | 降低挫败 |
-| 面试题库 | 61 题，**只抽困难题**（3–4 星，与练习不重复），每场 3 题 + rubric 报告 | 差异化与作品集亮点 |
+| 模块 | 说明 |
+|---|---|
+| 课程 | 38 节，MySQL 为主讲方言；每节显示 MySQL 写法 + 本页可运行的 SQLite 版 |
+| 练习 | 提交即判；3 级提示；错误分类（语法/列名/表名/聚合/超时…） |
+| 查缺补漏 | 根据错题/收藏生成私有综合题（仅本人可见，每日限额）；用面试四维评分 |
+| 面试 | 61 道困难题，抽 3 题、限时 30 分钟；独立保存；正确性/效率/表达/边界评分 + AI 复盘 |
+| 聊天 | 学习规划助手（基于错题/收藏给学习顺序） |
+| 我的 | 收藏（可写理由）、错题集、掌握度 |
+| Wiki/RAG | 概念/数据集/错误共 65 张卡；回答附 `[s10]` 引用；检索不到就明说 |
+| Agent | 工具注册表 + 循环 + trace；参数中心（温度/步数/额度/缓存）；显式工作流定义 |
 
-四个模块不是四个独立功能，而是同一条学习闭环：
+---
 
-```text
-学课程 → 做练习 → 卡住问 Chatbot
-→ 错题进入报告 → 面试模式抽题
-→ 报告告诉你回哪一章
-```
+## 关键设计
+
+1. **确定性判分**：`sandbox` 只读执行 + `comparator` 比对（列名容忍、顺序敏感/不敏感、数值容差、NULL 安全）。
+2. **只读沙箱**：只允许单条 `SELECT`；超时、限行、体积限制；写操作被拦截。
+3. **模型只做解释**：提示、诊断、面试评语、复盘可以调模型，模型不能改分。
+4. **AI 题私有**：只出现在「查缺补漏」，按 `owner` 隔离；正式面试只用人工题库。
+5. **MySQL 主讲、SQLite 执行**：方言差异单独成节；方言敏感的题在答案里给 MySQL 对照。
+6. **安全与观测**：API Key、每 IP 限流、CORS 白名单、`request_id`、JSON 日志、请求/运行落库。
 
 ---
 
 ## 架构
 
 ```text
-Streamlit
-  │
-  ├── 课程 / 练习 / Chatbot / 面试
-  │
+Streamlit (apps/web)
+  │  HTTP + X-API-Key
   ▼
-Dify Chatflow（编排、提示、评分、会话状态）
-  │
-  ├── Knowledge Retrieval（课程文档）
-  ├── HTTP Request → SQL API
-  ├── LLM（诊断 / 提示 / 评分）
-  ├── IF/ELSE（对错 / 提示等级）
-  └── Conversation Variables（当前题 / 尝试次数 / 提示等级）
-  │
-  ▼
-FastAPI SQL Sandbox
-  ├── /schema
-  ├── /exercise/{id}
-  ├── /execute
-  └── /compare
-  │
-  ▼
-SQLite（只读、限行、超时）
-```
-
-**关键原则：**
-
-- 只允许 `SELECT`，禁止 DDL/DML；
-- 对错由数据库执行结果判定，**不让 LLM 判对错**；
-- LLM 只负责解释错因、给提示、评分表达；
-- 不连生产库，不把数据库文件给前端。
-
----
-
-## 技术栈
-
-- 前端：Streamlit + `st.text_area` / `st.dataframe`
-- 编排：Dify Chatflow
-- SQL API：FastAPI + SQLite + pandas
-- 数据：`schema.sql`、`seed.sql`、`exercises.json`
-- 部署：Streamlit Community Cloud + Render/Railway + Dify Cloud
-- 开源：MIT
-
----
-
-## 仓库结构（计划）
-
-```text
-sqlbox/
-├─ apps/
-│  └─ web/                 # Streamlit
-├─ services/
-│  └─ sql-api/             # FastAPI + SQLite
-│     ├─ main.py
-│     ├─ sandbox.py
-│     └─ data/
-│        ├─ schema.sql
-│        ├─ seed.sql
-│        └─ exercises.json
-├─ dify/
-│  └─ workflows/
-│     └── sqlbox-chatflow.yml
-├─ docs/
-│  ├─ SQLBOX_项目交接.md
-│  ├─ 01_产品定义.md
-│  ├─ 02_Dify工作流.md
-│  ├─ 03_数据与API.md
-│  └─ 04_14天开发计划.md
-├─ .env.example
-├─ docker-compose.yml
-├─ LICENSE
-└─ README.md
+FastAPI (services/sql-api)
+  ├─ security.py         API Key / 限流 / CORS
+  ├─ observability.py    请求与 agent 运行落库
+  ├─ coach / interview / weakness / plan   业务编排
+  ├─ agent_core.py       工具循环 + trace + 工作流定义
+  ├─ wiki_agent.py       FTS5 + IDF 检索（带引用）
+  └─ sandbox.py          SQLite 只读沙箱
+       └─ data/*.db      15 套业务库
 ```
 
 ---
 
-## 快速开始（本地，Windows）
-
-> 不需要 Docker。需要 Python 3.12+。
+## 快速开始（Windows）
 
 ```powershell
-# 1. 建环境（只需一次）
-python -m venv .venv
+cd D:\AIp\ASQLBox
+# 首次：安装依赖
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-
-# 2. 建数据库（schema + seed -> sqlbox.db）
-.\.venv\Scripts\python.exe scripts\gen_seed.py
-.\.venv\Scripts\python.exe scripts\build_db.py
-
-# 3. 一键启动（API:8000 + Web:8501）
+# 启动 API(8000) + Web(8501)
 powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
 ```
 
-打开 <http://127.0.0.1:8501>。四个页面：课程 / 练习 / 聊天 / 面试。
+打开 <http://127.0.0.1:8501>。页面：课程 / 练习 / 查缺补漏 / 聊天 / 面试 / 我的。
 
-> **以后每次开机**：双击根目录 `start.bat` 启动，双击 `stop.bat` 停止。
-> 服务是普通进程，**重启电脑后需要重新启动一次**，这是正常的；如果提示端口被占用，先跑 `stop.bat`。
+模型是可选的：复制 `.env.example` 为 `.env`，填 `DEEPSEEK_API_KEY` 后提示与评语由模型生成；不填自动走规则。
 
-**自检命令**
+**一键校验**
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\validate_exercises.py   # 20/20
-.\.venv\Scripts\python.exe -m pytest services\sql-api\tests -q
-.\.venv\Scripts\python.exe scripts\ui_smoke.py             # 截图到 docs/shots/
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1          # 密钥扫描 + 题库 + pytest + UI 冒烟
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -SkipUI  # 未启动服务时
+.\.venv\Scripts\python.exe scripts\lint_wiki_cards.py               # 65 张卡巡检
+.\.venv\Scripts\python.exe scripts\eval_wiki.py                     # 检索 hit@3
+.\.venv\Scripts\python.exe scripts\check_upload.py                  # 上传前安全检查
 ```
 
-**可选**：把 `.env.example` 复制成 `.env`，填 `DEEPSEEK_API_KEY` 后，提示与评语由模型生成；不填也能跑（走规则模板）。
+---
 
-Dify 侧（后期）：导入 `dify/workflows/sqlbox-chatflow.yml`，配置模型与 API Key。
+## 目录
+
+```text
+apps/web/                Streamlit 前端（app.py / course_content.py / api_client.py）
+services/sql-api/        FastAPI 后端（判题、Agent、面试、查缺补漏、安全、观测）
+services/sql-api/data/   15 套 SQLite + 题库 JSON
+wiki/                    cards.json + wiki.db（65 张卡 + FTS5 索引）
+data/mysql_schema/       MySQL 建表参考（仅参考，不执行）
+scripts/                 构建、校验、评估、冒烟
+docs/                    设计、部署、交接文档
+```
 
 ---
 
 ## 文档
 
-- [项目交接（新对话先读）](docs/SQLBOX_项目交接.md)
-- [产品定义](docs/01_产品定义.md)
-- [Dify 工作流](docs/02_Dify工作流.md)
-- [数据与 API](docs/03_数据与API.md)
-- [14 天开发计划](docs/04_14天开发计划.md)
-- [MVP 实施方案](docs/05_MVP实施方案.md)
-- [安全与威胁模型](docs/06_安全与威胁模型.md)
-- [Agent 构建指南](docs/09_Agent构建指南.md)
-- [界面与交互设计](docs/11_界面与交互设计.md)
-- [新对话启动词](新对话启动词.md)
+- [交接文档](docs/26_交接文档.md) — **接手先读**
+- [部署步骤](docs/25_部署步骤.md) / [逐行解释](docs/27_部署步骤逐行解释.md)
+- [Agent 框架 v2](docs/16_Agent框架v2.md)（参数、工作流、trace）
+- [MySQL 主讲说明](docs/24_MySQL主讲说明.md) / [迁移评估](docs/23_MySQL迁移评估.md)
+- [Wiki 整改记录](docs/21_Wiki整改记录.md)
+- [P0 安全与观测](docs/22_P0安全与观测.md)
+- [自检报告](docs/17_自检报告.md)
+- [概念落地方案](docs/18_概念落地方案.md)（RAG / Wiki / Tool / Loop / Harness / Hook / Workflow）
+
+> `docs/` 里 01–14 是早期设计/计划文档，其中 Dify 相关方案最终**未采用**，仅保留设计过程；
+> 当前实现以 README、`docs/16`、`docs/26` 为准。
 
 ---
 
-## 名字说明
+## 环境变量
 
-`SQLBox` 作为展示名可用，但并非唯一：
+| 变量 | 说明 | 默认 |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | 模型 key（可不填） | 空 |
+| `LLM_BASE_URL` / `LLM_MODEL` | 模型接口 | deepseek |
+| `SQLBOX_API_KEY` | API 鉴权（`X-API-Key`） | 空（关闭） |
+| `SQLBOX_RATE_LIMIT` | 每 IP 每分钟次数 | 0（关闭） |
+| `SQLBOX_CORS_ORIGINS` | 允许的前端域名 | localhost:8501 |
+| `SQLBOX_TRUST_PROXY` | 反向代理下读 XFF | 0 |
+| `SQL_API_URL` | 前端调后端地址 | 127.0.0.1:8000 |
 
-- GitHub 已有 `kristapsdz/sqlbox`（C 库）；
-- Kannel 有 SQLBox 模块；
-- PyPI 有 `sqlbox` 包。
-
-因此建议：
-
-- 产品名：**SQLBox**
-- GitHub 仓库：**sqlbox-ai** 或 **sqlbox-agent**
-- 不要在命名上纠结，先做出可运行版本。
+`SQLBOX_API_KEY` 不能交给浏览器；前端通过 Streamlit Secrets 读取并在服务端转发。
 
 ---
 
 ## License
 
 MIT
-

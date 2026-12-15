@@ -1,5 +1,8 @@
 # 09 Agent 构建指南
 
+> 说明：本文部分内容涉及早期 Dify 编排方案；**Dify 最终未采用**，当前实现是本地 FastAPI 编排 + Streamlit，以 README 与 `docs/16_Agent框架v2.md` 为准。
+
+
 > 本文回答：SQLBox 的 agent 具体怎么搭、每步调什么参数、为什么这么调。
 > 配套 `05_MVP实施方案.md`（整体）与 `06_安全与威胁模型.md`（安全）。
 
