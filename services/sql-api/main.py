@@ -617,6 +617,33 @@ def weakness_report(body: WeaknessReportIn) -> dict:
     return {"ok": True, **result}
 
 
+@app.get("/api/weakness/list")
+def weakness_list(user_id: str) -> dict:
+    """当前用户生成过的私有综合题（新→旧）。"""
+    import generated_store
+
+    items = []
+    for item in generated_store.load_raw():
+        if item.get("owner") != user_id or item.get("hidden"):
+            continue
+        eid = item["id"]
+        try:
+            exercises.get(eid)
+            available = True
+        except KeyError:
+            available = False
+        items.append({
+            "id": eid,
+            "question": item.get("question", ""),
+            "topic": item.get("topic", "综合案例"),
+            "dataset": item.get("dataset", "shop"),
+            "created_at": item.get("created_at"),
+            "available": available,
+        })
+    items.reverse()
+    return {"items": items[:100]}
+
+
 class PlanIn(BaseModel):
     user_id: str
     message: str = ""

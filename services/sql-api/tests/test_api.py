@@ -241,6 +241,28 @@ def test_interview_error_report_has_topic_and_note():
     assert report["notes"]["correctness"]
 
 
+def test_plan_chat_offtopic_guard():
+    off = client.post(
+        "/api/plan/chat",
+        json={"user_id": "plan-guard", "message": "我想学吉他，怎么开始"},
+    ).json()["reply"]
+    assert "只负责 SQL" in off
+    assert "买一把" not in off
+
+    ok = client.post(
+        "/api/plan/chat",
+        json={"user_id": "plan-guard", "message": "给我一个学习计划"},
+    ).json()["reply"]
+    assert ("SQL" in ok) or ("错题" in ok) or ("练习" in ok)
+
+
+def test_weakness_list():
+    gen = client.post("/api/weakness/generate", json={"user_id": "gen-list-test"}).json()
+    assert gen["ok"] is True
+    items = client.get("/api/weakness/list", params={"user_id": "gen-list-test"}).json()["items"]
+    assert any(item["id"] == gen["id"] for item in items)
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]

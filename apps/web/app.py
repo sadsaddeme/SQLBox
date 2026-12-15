@@ -605,9 +605,14 @@ def _plan_ask(text: str) -> None:
 def page_chat() -> None:
     st.subheader("学习规划 · 不绑定具体题目")
     st.caption("根据你的错题和收藏，给学习顺序与练习建议。")
-    for item in st.session_state.plan_messages[-8:]:
-        who = "你" if item["role"] == "user" else "规划助手"
-        st.markdown(f"**{who}**：{item['content']}")
+    for item in st.session_state.plan_messages[-20:]:
+        is_user = item["role"] == "user"
+        with st.chat_message(
+            "你" if is_user else "SQL 规划助手",
+            avatar="🧑" if is_user else "🤖",
+        ):
+            st.caption("你" if is_user else "SQL 规划助手")
+            st.markdown(item["content"])
     quick = st.columns(3)
     for col, text in zip(quick, ["给我一个学习计划", "先学哪一章？", "帮我复盘"]):
         if col.button(text, use_container_width=True):
@@ -633,6 +638,7 @@ def page_weakness() -> None:
         st.session_state.weakness_sql = ""
         st.session_state.weakness_run = None
         st.session_state.weakness_solution = None
+        st.session_state.fav_dialog = None
 
     item = st.session_state.get("weakness") or {}
     if not item.get("ok"):
@@ -644,6 +650,23 @@ def page_weakness() -> None:
     st.info(f"生成依据：{item.get('reason')}")
     st.markdown(f"### {item.get('question')}")
     st.caption(f"数据集：{item.get('dataset')} · 4 星 · 考点：{item.get('topic')} · 私有题（未公开）")
+    fav_ids = {x["exercise_id"] for x in favs}
+    fav_row = st.columns([1, 4])
+    if fav_row[0].button(
+        "★ 已收藏" if qid in fav_ids else "☆ 收藏本题",
+        key=f"weak_fav_{qid}",
+        use_container_width=True,
+    ):
+        result = api.favorite_toggle(uid, qid)
+        if result.get("favorited"):
+            st.session_state.fav_dialog = qid
+            st.toast("收藏成功", icon="⭐")
+        else:
+            st.session_state.fav_dialog = None
+            st.toast("已取消收藏")
+        st.rerun()
+    if st.session_state.get("fav_dialog") == qid:
+        _favorite_dialog(uid, qid)
 
     left, right = st.columns(2, gap="large")
     with left:
@@ -789,7 +812,7 @@ def page_mine() -> None:
         api.set_prefs(uid, auto_wrong)
         st.toast("设置已保存")
         st.rerun()
-    tab_fav, tab_wrong = st.tabs(["⭐ 收藏", "❌ 错题"])
+    tab_fav, tab_wrong, tab_gen = st.tabs(["⭐ 收藏", "❌ 错题", "🧩 我生成的题"])
 
     with tab_fav:
         items = api.favorite_items(uid)
@@ -836,6 +859,24 @@ def page_mine() -> None:
             if row[2].button("移除", key=f"wrm_{eid}"):
                 api.wrong_clear(uid, eid)
                 st.rerun()
+
+    with tab_gen:
+        generated = api.weakness_list(uid)
+        if not generated:
+            st.caption("还没有生成过综合题。去「查缺补漏」生成一道。")
+        for item in generated:
+            gid = item["id"]
+            title = _item_label({
+                "exercise_id": gid,
+                "topic": item.get("topic", "综合案例"),
+                "question": item.get("question", ""),
+            })
+            if not item.get("available", True):
+                title += "（已失效）"
+            row = st.columns([4, 1])
+            row[0].markdown(f"**{title}**")
+            if row[1].button("去练习", key=f"gen_{gid}", disabled=not item.get("available", True)):
+                jump("练习", gid)
 
 
 # ---------------- 面试 ----------------

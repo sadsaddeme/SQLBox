@@ -229,6 +229,10 @@ def weakness_solution(user_id: str, question_id: str) -> dict:
     return post("/api/weakness/solution", {"user_id": user_id, "question_id": question_id})
 
 
+def weakness_list(user_id: str) -> list[dict]:
+    return get(f"/api/weakness/list?user_id={user_id}")["items"]
+
+
 def weakness_report(user_id: str, question_id: str, reason: str = "") -> dict:
     return post(
         "/api/weakness/report",
