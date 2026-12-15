@@ -18,3 +18,6 @@ logs/
 
 # R 历史文件不进仓库
 .Rhistory
+
+# 第三方站点截图不进仓库
+docs/shots/nowcoder_*.png

@@ -51,7 +51,8 @@ def test_agent_config_and_workflow():
     assert any(t["from"] == "compare" and t["to"] == "pass" for t in flow["transitions"])
 
 
-def test_agent_trace_metrics():
+def test_agent_trace_metrics(monkeypatch):
+    monkeypatch.setenv("AGENT_PLANNER", "rule")
     body = {
         "goal": "帮我看看",
         "exercise_id": "join_03",
