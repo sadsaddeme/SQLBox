@@ -101,6 +101,7 @@ docs/                    设计、部署、交接文档
 
 - [交接文档](docs/26_交接文档.md) — **接手先读**
 - [部署步骤](docs/25_部署步骤.md) / [逐行解释](docs/27_部署步骤逐行解释.md)
+- [聊天 Prompt 工程](docs/28_聊天Prompt工程.md)（角色/任务/约束/规则/流程/兜底）
 - [Agent 框架 v2](docs/16_Agent框架v2.md)（参数、工作流、trace）
 - [MySQL 主讲说明](docs/24_MySQL主讲说明.md) / [迁移评估](docs/23_MySQL迁移评估.md)
 - [Wiki 整改记录](docs/21_Wiki整改记录.md)

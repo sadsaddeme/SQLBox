@@ -263,6 +263,16 @@ def test_weakness_list():
     assert any(item["id"] == gen["id"] for item in items)
 
 
+def test_chat_prompts_use_six_sections():
+    import coach
+    import plan_agent
+
+    headers = ("【角色】", "【任务】", "【约束】", "【规则】", "【流程】", "【兜底】")
+    for prompt in (plan_agent.PLAN_SYSTEM, coach.CHAT_SYSTEM, coach.COURSE_SYSTEM):
+        for header in headers:
+            assert header in prompt
+
+
 def test_schema():
     data = client.get("/api/schema").json()
     assert "users" in data["summary"]
