@@ -4,7 +4,7 @@ __pycache__/
 .pytest_cache/
 .env
 *.db
-# 静态数据集要进仓库（部署时直接可用）；运行时库仍然忽略
+# 静态数据集要进仓库（部署时直接用）；运行时库仍然忽略
 !services/sql-api/data/*.db
 services/sql-api/data/observability.db
 services/sql-api/state.db
@@ -13,8 +13,8 @@ logs/
 .streamlit/secrets.toml
 .DS_Store
 
-# ���������ֻ�����زο��������ֿ�
-�ο����/
+# 第三方题库只作本地参考，不进仓库
+参考题库/
 
-# R ��ʷ�ļ������ֿ�
+# R 历史文件不进仓库
 .Rhistory
