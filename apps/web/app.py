@@ -1,6 +1,6 @@
 """SQLBox · AI SQL 教练（Streamlit MVP）。
 
-四个模块：课程 / 练习 / 聊天 / 面试。
+六个模块：课程 / 练习 / 查缺补漏 / 学习规划 / 面试 / 我的。
 后端：services/sql-api（FastAPI + 只读 SQLite）。
 """
 from __future__ import annotations
@@ -123,7 +123,7 @@ def sidebar() -> None:
         if "_nav_target" in st.session_state:
             st.session_state.nav = st.session_state.pop("_nav_target")
 
-        st.radio("导航", ["课程", "练习", "查缺补漏", "聊天", "面试", "我的"], key="nav", label_visibility="collapsed")
+        st.radio("导航", ["课程", "练习", "查缺补漏", "学习规划", "面试", "我的"], key="nav", label_visibility="collapsed")
 
         st.divider()
         try:
@@ -578,7 +578,7 @@ def page_practice() -> None:
             )
 
 
-# ---------------- 聊天 ----------------
+# ---------------- 学习规划 ----------------
 
 
 def _ask(text: str) -> None:
@@ -604,7 +604,7 @@ def _plan_ask(text: str) -> None:
 
 def page_chat() -> None:
     st.subheader("学习规划 · 不绑定具体题目")
-    st.caption("根据你的错题和收藏，给学习顺序与练习建议。")
+    st.caption("和规划助手聊聊：先学哪一章、怎么复盘、下一步练什么。根据错题和收藏给建议。")
     for item in st.session_state.plan_messages[-20:]:
         is_user = item["role"] == "user"
         with st.chat_message(
@@ -1152,7 +1152,7 @@ PAGES = {
     "课程": page_course,
     "练习": page_practice,
     "查缺补漏": page_weakness,
-    "聊天": page_chat,
+    "学习规划": page_chat,
     "面试": page_interview,
     "我的": page_mine,
 }

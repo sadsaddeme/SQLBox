@@ -12,7 +12,7 @@
 
 ```mermaid
 flowchart TB
-    UI[Streamlit 前端<br/>课程 / 练习 / 查缺补漏 / 聊天 / 面试 / 我的]
+    UI[Streamlit 前端<br/>课程 / 练习 / 查缺补漏 / 学习规划 / 面试 / 我的]
     API[FastAPI 接口层<br/>鉴权 / 限流 / 校验]
     ORCH[业务编排层<br/>coach 状态机 · 面试 · 出题 · 规划]
     AGENT[Agent 运行时<br/>planner → tool → observe → decide<br/>max_steps / timeout / fallback / trace]
