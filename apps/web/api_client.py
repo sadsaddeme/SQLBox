@@ -164,7 +164,7 @@ def plan_chat(user_id: str, message: str) -> dict:
 
 
 def favorites(user_id: str) -> list[str]:
-    return get(f"/api/user/favorites?user_id={user_id}")["items"]
+    return [item["exercise_id"] for item in get(f"/api/user/favorites?user_id={user_id}")["items"]]
 
 
 def wrong_list(user_id: str) -> list[dict]:
@@ -177,6 +177,14 @@ def wrong_clear(user_id: str, exercise_id: str) -> dict:
 
 def mastery(user_id: str) -> dict:
     return get(f"/api/user/mastery?user_id={user_id}")
+
+
+def prefs(user_id: str) -> dict:
+    return get(f"/api/user/prefs?user_id={user_id}")
+
+
+def set_prefs(user_id: str, auto_wrong: bool) -> dict:
+    return post("/api/user/prefs", {"user_id": user_id, "auto_wrong": auto_wrong})
 
 
 def interview_start(exercise_id: str | None = None) -> dict:

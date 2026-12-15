@@ -195,6 +195,50 @@ def test_wrong_items_have_topic_and_question():
     assert items[0]["topic"]
     assert items[0]["question"]
     assert items[0]["available"] is True
+    assert items[0]["source"] == "practice"
+
+
+def test_auto_wrong_preference():
+    user = "auto-wrong-test"
+    client.post("/api/user/prefs", json={"user_id": user, "auto_wrong": False})
+    client.post("/api/agent/start", json={"session_id": "aw1", "exercise_id": "select_01"})
+    result = client.post(
+        "/api/agent/submit",
+        json={"session_id": "aw1", "sql": "SELECT 1", "user_id": user},
+    ).json()
+    assert result["wrong_saved"] is False
+    assert client.get("/api/user/wrong", params={"user_id": user}).json()["items"] == []
+    client.post("/api/user/prefs", json={"user_id": user, "auto_wrong": True})
+
+
+def test_interview_wrong_is_enriched():
+    import interview
+
+    user = "iv-wrong-test"
+    qid = interview.pool()[0]
+    client.post(
+        "/api/interview/submit",
+        json={"exercise_id": qid, "sql": "SELECT 1", "elapsed_s": 1, "user_id": user},
+    )
+    items = client.get("/api/user/wrong", params={"user_id": user}).json()["items"]
+    iv = [i for i in items if i["exercise_id"].startswith("iv_")]
+    assert iv
+    assert iv[0]["available"] is True
+    assert iv[0]["source"] == "interview"
+    assert iv[0]["topic"]
+
+
+def test_interview_error_report_has_topic_and_note():
+    import interview
+
+    qid = interview.pool()[0]
+    report = client.post(
+        "/api/interview/submit",
+        json={"exercise_id": qid, "sql": "1"},
+    ).json()
+    assert report["topic"]
+    assert report["error"]["type"]
+    assert report["notes"]["correctness"]
 
 
 def test_schema():

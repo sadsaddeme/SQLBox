@@ -22,6 +22,9 @@ def _conn() -> sqlite3.Connection:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS progress (user_id TEXT, exercise_id TEXT, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 1, updated_at REAL NOT NULL, PRIMARY KEY (user_id, exercise_id))"
     )
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS prefs (user_id TEXT PRIMARY KEY, auto_wrong INTEGER NOT NULL DEFAULT 1, updated_at REAL NOT NULL)"
+    )
     return conn
 
 
@@ -175,3 +178,30 @@ def list_wrong(user_id: str) -> list[dict]:
         return [{"exercise_id": r[0], "times": r[1], "updated_at": r[2]} for r in rows]
     finally:
         conn.close()
+
+
+def get_prefs(user_id: str) -> dict:
+    conn = _conn()
+    try:
+        row = conn.execute("SELECT auto_wrong FROM prefs WHERE user_id=?", (user_id,)).fetchone()
+        return {"auto_wrong": bool(row[0]) if row else True}
+    finally:
+        conn.close()
+
+
+def auto_wrong_enabled(user_id: str) -> bool:
+    return bool(get_prefs(user_id)["auto_wrong"])
+
+
+def set_auto_wrong(user_id: str, value: bool) -> dict:
+    conn = _conn()
+    try:
+        conn.execute(
+            "INSERT INTO prefs (user_id, auto_wrong, updated_at) VALUES (?,?,?) "
+            "ON CONFLICT(user_id) DO UPDATE SET auto_wrong=excluded.auto_wrong, updated_at=excluded.updated_at",
+            (user_id, int(value), time.time()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"auto_wrong": bool(value)}

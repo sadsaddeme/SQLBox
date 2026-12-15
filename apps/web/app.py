@@ -43,6 +43,9 @@ defaults = {
     "iv_started_at": 0.0,
     "iv_report": None,
     "iv_review": None,
+    "iv_wrong_saved": False,
+    "weakness_wrong_saved": False,
+    "fav_dialog": None,
     "user_id": None,
 }
 for key, value in defaults.items():
@@ -58,7 +61,27 @@ def jump(page: str, exercise_id: str | None = None) -> None:
         st.session_state.last_result = None
         st.session_state.last_hint = None
         st.session_state.solution = None
+        st.session_state.fav_dialog = None
     st.rerun()
+
+
+@st.dialog("收藏成功")
+def _favorite_dialog(uid: str, exercise_id: str) -> None:
+    st.write("已加入收藏夹 ⭐")
+    note = st.text_input(
+        "收藏理由（可选）",
+        key=f"fav_dialog_note_{exercise_id}",
+        placeholder="比如：这题的窗口函数写法值得复习",
+    )
+    c1, c2 = st.columns(2)
+    if c1.button("保存理由", key=f"fav_dialog_save_{exercise_id}", type="primary", use_container_width=True):
+        api.set_note(uid, exercise_id, note)
+        st.session_state.fav_dialog = None
+        st.toast("理由已保存")
+        st.rerun()
+    if c2.button("关闭", key=f"fav_dialog_close_{exercise_id}", use_container_width=True):
+        st.session_state.fav_dialog = None
+        st.rerun()
 
 
 def api_guard() -> None:
@@ -302,6 +325,7 @@ def page_practice() -> None:
         st.session_state.last_result = None
         st.session_state.last_hint = None
         st.session_state.solution = None
+        st.session_state.fav_dialog = None
 
     data = st.session_state.exercise_data or {}
     ids = list(st.session_state.get("exercise_ids") or [exercise_id])
@@ -324,8 +348,17 @@ def page_practice() -> None:
     head[1].metric("难度", "★" * data.get("difficulty", 1) + "☆" * max(0, 4 - data.get("difficulty", 1)))
     favorite_label = "★ 已收藏" if exercise_id in favorites else "☆ 收藏"
     if head[2].button(favorite_label, use_container_width=True):
-        api.favorite_toggle(uid, exercise_id)
+        result = api.favorite_toggle(uid, exercise_id)
+        if result.get("favorited"):
+            st.session_state.fav_dialog = exercise_id
+            st.toast("收藏成功", icon="⭐")
+        else:
+            st.session_state.fav_dialog = None
+            st.toast("已取消收藏")
         st.rerun()
+
+    if st.session_state.get("fav_dialog") == exercise_id:
+        _favorite_dialog(uid, exercise_id)
 
     st.markdown(f"### {data.get('question', '')}")
     if data.get("dialect") == "sqlite":
@@ -426,6 +459,8 @@ def page_practice() -> None:
             result = api.agent_submit(st.session_state.session_id, sql, uid)
             st.session_state.last_result = result
             st.session_state.last_sql = sql
+            if result.get("wrong_saved"):
+                st.toast("已自动加入错题集", icon="📌")
             if st.session_state.exercise_data:
                 st.session_state.exercise_data.update(
                     {
@@ -668,7 +703,9 @@ def page_weakness() -> None:
         if not sql.strip():
             st.warning("先写一句 SQL。")
         else:
-            st.session_state.weakness_report = api.weakness_submit(uid, qid, sql)
+            report = api.weakness_submit(uid, qid, sql)
+            st.session_state.weakness_report = report
+            st.session_state.weakness_wrong_saved = bool(report.get("wrong_saved"))
             st.session_state.weakness_sql = sql
             st.session_state.weakness_solution = None
             st.session_state.weakness_run = None
@@ -676,6 +713,9 @@ def page_weakness() -> None:
 
     report = st.session_state.get("weakness_report") or {}
     if report:
+        if st.session_state.get("weakness_wrong_saved"):
+            st.toast("已自动加入错题集", icon="📌")
+            st.session_state.weakness_wrong_saved = False
         cols = st.columns(4)
         cols[0].metric("总分", f"{report.get('score', 0)} / 100")
         breakdown = report.get("breakdown") or {}
@@ -712,9 +752,43 @@ def _item_label(item: dict, limit: int = 22) -> str:
     return f"{topic} · {short}"
 
 
+def _open_from_mine(eid: str, source: str | None) -> None:
+    if source == "interview":
+        st.session_state.iv_data = api.interview_start(eid)
+        st.session_state.iv_started_at = time.time()
+        st.session_state.iv_phase = "running"
+        st.session_state.iv_report = None
+        st.session_state.iv_review = None
+        jump("面试")
+    else:
+        jump("练习", eid)
+
+
+def _find_practice_by_topic(topic: str | None) -> str | None:
+    if not topic:
+        return None
+    meta = st.session_state.get("exercise_meta") or {}
+    for eid in st.session_state.get("exercise_ids") or []:
+        item = meta.get(eid) or {}
+        if item.get("topic") == topic:
+            return eid
+    return None
+
+
 def page_mine() -> None:
     st.subheader("我的 · 收藏夹 / 错题集")
     uid = st.session_state.user_id
+    prefs = api.prefs(uid)
+    auto_wrong = st.toggle(
+        "答错后自动加入错题集",
+        value=bool(prefs.get("auto_wrong", True)),
+        key="auto_wrong_toggle",
+        help="关闭后，做错的题不会自动进入错题集，但正确率/掌握度仍会记录。",
+    )
+    if auto_wrong != bool(prefs.get("auto_wrong", True)):
+        api.set_prefs(uid, auto_wrong)
+        st.toast("设置已保存")
+        st.rerun()
     tab_fav, tab_wrong = st.tabs(["⭐ 收藏", "❌ 错题"])
 
     with tab_fav:
@@ -732,8 +806,12 @@ def page_mine() -> None:
                 if cols[0].button("保存理由", key=f"save_{eid}"):
                     api.set_note(uid, eid, note)
                     st.toast("已保存")
-                if cols[1].button("去练习", key=f"go_{eid}", disabled=not item.get("available", True)):
-                    jump("练习", eid)
+                if cols[1].button(
+                    "去面试" if item.get("source") == "interview" else "去练习",
+                    key=f"go_{eid}",
+                    disabled=not item.get("available", True),
+                ):
+                    _open_from_mine(eid, item.get("source"))
                 if cols[2].button("取消收藏", key=f"unfav_{eid}"):
                     api.favorite_toggle(uid, eid)
                     st.rerun()
@@ -749,8 +827,12 @@ def page_mine() -> None:
                 title += "（已下架）"
             row = st.columns([4, 1, 1])
             row[0].markdown(f"**{title}** · 错 {item['times']} 次")
-            if row[1].button("去练习", key=f"wgo_{eid}", disabled=not item.get("available", True)):
-                jump("练习", eid)
+            if row[1].button(
+                "去面试" if item.get("source") == "interview" else "去练习",
+                key=f"wgo_{eid}",
+                disabled=not item.get("available", True),
+            ):
+                _open_from_mine(eid, item.get("source"))
             if row[2].button("移除", key=f"wrm_{eid}"):
                 api.wrong_clear(uid, eid)
                 st.rerun()
@@ -888,9 +970,11 @@ def page_interview() -> None:
                             if all(not a["sql"].strip() for a in answers):
                                 st.warning("至少写一题再交卷；空着的题会按 0 分计。")
                             else:
-                                st.session_state.iv_report = api.interview_round_submit(
+                                report = api.interview_round_submit(
                                     answers, st.session_state.get("user_id")
                                 )
+                                st.session_state.iv_report = report
+                                st.session_state.iv_wrong_saved = bool(report.get("wrong_saved"))
                                 st.session_state.iv_phase = "done"
                                 st.rerun()
             return
@@ -914,7 +998,11 @@ def page_interview() -> None:
             submitted = st.form_submit_button("提交并评分", type="primary")
         if submitted:
             elapsed = time.time() - st.session_state.iv_started_at
-            st.session_state.iv_report = api.interview_submit(data.get("exercise_id", ""), sql, elapsed, st.session_state.get("user_id"))
+            report = api.interview_submit(
+                data.get("exercise_id", ""), sql, elapsed, st.session_state.get("user_id")
+            )
+            st.session_state.iv_report = report
+            st.session_state.iv_wrong_saved = bool(report.get("wrong_saved"))
             st.session_state.iv_phase = "done"
             st.rerun()
         return
@@ -929,6 +1017,9 @@ def page_interview() -> None:
         return
 
     st.subheader("面试报告")
+    if st.session_state.get("iv_wrong_saved"):
+        st.toast("已自动加入错题集", icon="📌")
+        st.session_state.iv_wrong_saved = False
     if report.get("reports"):
         left, right = st.columns([1, 2], gap="large")
         with left:
@@ -966,14 +1057,31 @@ def page_interview() -> None:
     if st.session_state.get("iv_review"):
         st.info(st.session_state.iv_review)
 
-    cols = st.columns(2)
+    cols = st.columns(3)
     if cols[0].button("再面一次", use_container_width=True):
         st.session_state.iv_phase = "idle"
         st.session_state.iv_report = None
         st.session_state.iv_review = None
         st.rerun()
-    if cols[1].button("去练习同类题", use_container_width=True):
-        jump("练习", report.get("exercise_id") or st.session_state.exercise_id)
+    if cols[1].button("去练习同考点题", use_container_width=True):
+        reports_all = report.get("reports") or [report]
+        topic = report.get("topic") or next(
+            (r.get("topic") for r in reports_all if r.get("topic")), None
+        )
+        candidate = _find_practice_by_topic(topic)
+        if candidate:
+            jump("练习", candidate)
+        else:
+            st.toast("题库里暂时没有同考点的练习题")
+    if cols[2].button("返回面试首页", use_container_width=True):
+        st.session_state.iv_phase = "idle"
+        st.session_state.iv_data = None
+        st.session_state.iv_report = None
+        st.session_state.iv_review = None
+        st.session_state.iv_wrong_saved = False
+        for key in [k for k in st.session_state if k.startswith("saved_")]:
+            del st.session_state[key]
+        st.rerun()
 
 
 # ---------------- 入口 ----------------

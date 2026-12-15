@@ -73,12 +73,15 @@ def start(question_id: str | None = None) -> dict:
     ids = pool()
     chosen = question_id if question_id in ids else random.choice(ids)
     question = get(chosen)
+    dataset = question.get("dataset", "shop")
     return {
         "exercise_id": chosen,
         "question": question["question"],
         "topic": question["topic"],
         "difficulty": question["difficulty"],
-        "schema": sandbox.schema_summary(),
+        "dataset": dataset,
+        "dataset_label": _dataset_label(dataset),
+        "schema": sandbox.schema_summary(dataset),
         "time_limit_s": TIME_LIMIT_S,
         "started_at": __import__("time").time(),
         "total_score": 100,
@@ -213,18 +216,20 @@ def review(reports: list[dict]) -> str:
     """面试复盘：有 key 让模型写，没有就走规则。"""
     summary = [
         {
+            "no": i + 1,
             "topic": r.get("topic"),
             "score": r.get("score"),
             "passed": r.get("passed"),
             "breakdown": r.get("breakdown"),
+            "error": (r.get("error") or {}).get("message"),
             "note": (r.get("notes") or {}).get("correctness"),
         }
-        for r in reports
+        for i, r in enumerate(reports)
     ]
     if llm.enabled():
         system = (
-            "你是面试复盘教练。根据评分结果写复盘：3 条以内，指出薄弱点、原因和下一步，"
-            "必须引用给定分数，不要编造。不超过 200 字。"
+            "你是面试复盘教练。根据评分结果逐题写：第N题、考点、得分、具体原因（看 error/note），"
+            "再给出 2 条以内整体建议。必须引用给定分数和原因，不要编造；不超过 200 字。"
         )
         user = "评分结果：" + json.dumps(summary, ensure_ascii=False)
         text = llm.complete(system, user, task="review")
@@ -291,6 +296,23 @@ def submit(question_id: str, sql: str, elapsed_s: float = 0.0,
             "score": 0,
             "passed": False,
             "breakdown": {"correctness": 0, "efficiency": 0, "expression": 0, "edge": 0},
+            "notes": {
+                "correctness": exc.message,
+                "efficiency": "",
+                "expression": "",
+                "edge": "",
+            },
+            "topic": question.get("topic", "综合案例"),
+            "difficulty": question.get("difficulty", 3),
+            "suggest_section": SECTION_BY_TOPIC.get(
+                question.get("topic"), "第 1 节「SELECT 基础」"
+            ),
+            "reference_sql": question["reference_sql"],
+            "columns": [],
+            "rows": [],
+            "row_count": 0,
+            "expected_row_count": expected["row_count"],
+            "time_used_s": round(elapsed_s, 1),
         }
 
     cmp_result = comparator.compare(

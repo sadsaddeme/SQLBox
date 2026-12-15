@@ -319,12 +319,14 @@ def agent_start(body: AgentStartIn) -> dict:
 @app.post("/api/agent/submit")
 def agent_submit(body: AgentSubmitIn) -> dict:
     result = coach.submit(body.session_id, body.sql)
+    result["wrong_saved"] = False
     if body.user_id:
         user_state.record_attempt(body.user_id, result["exercise_id"], bool(result.get("match")))
         if result.get("match"):
             user_state.clear_wrong(body.user_id, result["exercise_id"])
-        else:
+        elif user_state.auto_wrong_enabled(body.user_id):
             user_state.record_wrong(body.user_id, result["exercise_id"], body.sql)
+            result["wrong_saved"] = True
     return result
 
 
@@ -449,22 +451,47 @@ def user_favorite(body: FavoriteIn) -> dict:
     return {"ok": True, "favorited": favorited}
 
 
+def _enrich_item(entry: dict) -> dict:
+    """给收藏/错题补上题干、分类、来源；练习题和面试题都要认。"""
+    eid = entry["exercise_id"]
+    try:
+        ex = exercises.get(eid)
+        entry.update({
+            "topic": ex.topic,
+            "dataset": ex.dataset,
+            "question": ex.question[:60],
+            "available": True,
+            "source": "practice",
+        })
+        return entry
+    except KeyError:
+        pass
+    try:
+        q = interview.get(eid)
+        entry.update({
+            "topic": q.get("topic", "面试"),
+            "dataset": q.get("dataset", "shop"),
+            "question": q.get("question", "")[:60],
+            "available": True,
+            "source": "interview",
+        })
+        return entry
+    except KeyError:
+        entry.update({
+            "topic": "",
+            "dataset": "",
+            "question": "",
+            "available": False,
+            "source": "unknown",
+        })
+        return entry
+
+
 @app.get("/api/user/favorites")
 def user_favorites(user_id: str) -> dict:
     items = []
     for item in user_state.favorite_items(user_id):
-        entry = dict(item)
-        try:
-            ex = exercises.get(item["exercise_id"])
-            entry.update({
-                "topic": ex.topic,
-                "dataset": ex.dataset,
-                "question": ex.question[:60],
-                "available": True,
-            })
-        except KeyError:
-            entry.update({"topic": "", "dataset": "", "question": "", "available": False})
-        items.append(entry)
+        items.append(_enrich_item(dict(item)))
     return {"items": items}
 
 
@@ -548,9 +575,11 @@ def weakness_submit(body: WeaknessSubmitIn) -> dict:
         expected=exercises.expected(ex.id),
     )
     report.pop("reference_sql", None)
+    report["wrong_saved"] = False
     user_state.record_attempt(body.user_id, body.question_id, bool(report.get("match")))
-    if not report.get("match"):
+    if not report.get("match") and user_state.auto_wrong_enabled(body.user_id):
         user_state.record_wrong(body.user_id, body.question_id, body.sql)
+        report["wrong_saved"] = True
     return report
 
 
@@ -602,21 +631,7 @@ def plan_chat(body: PlanIn) -> dict:
 
 @app.get("/api/user/wrong")
 def user_wrong(user_id: str) -> dict:
-    items = []
-    for item in user_state.list_wrong(user_id):
-        entry = dict(item)
-        try:
-            ex = exercises.get(item["exercise_id"])
-            entry.update({
-                "topic": ex.topic,
-                "dataset": ex.dataset,
-                "question": ex.question[:60],
-                "available": True,
-            })
-        except KeyError:
-            entry.update({"topic": "", "dataset": "", "question": "", "available": False})
-        items.append(entry)
-    return {"items": items}
+    return {"items": [_enrich_item(dict(item)) for item in user_state.list_wrong(user_id)]}
 
 
 @app.get("/api/user/mastery")
@@ -628,6 +643,21 @@ def user_mastery(user_id: str) -> dict:
 def user_wrong_clear(body: FavoriteIn) -> dict:
     user_state.clear_wrong(body.user_id, body.exercise_id)
     return {"ok": True}
+
+
+class PrefsIn(BaseModel):
+    user_id: str
+    auto_wrong: bool = True
+
+
+@app.get("/api/user/prefs")
+def user_prefs_get(user_id: str) -> dict:
+    return {"ok": True, **user_state.get_prefs(user_id)}
+
+
+@app.post("/api/user/prefs")
+def user_prefs_set(body: PrefsIn) -> dict:
+    return {"ok": True, **user_state.set_auto_wrong(body.user_id, body.auto_wrong)}
 
 
 # ---------- 面试 ----------
@@ -653,12 +683,14 @@ def interview_generate(body: "GenerateIn | None" = None) -> dict:
 @app.post("/api/interview/submit")
 def interview_submit(body: InterviewSubmitIn) -> dict:
     report = interview.submit(body.exercise_id, body.sql, body.elapsed_s)
+    report["wrong_saved"] = False
     if body.user_id:
         user_state.record_attempt(body.user_id, body.exercise_id, bool(report.get("match")))
         if report.get("match"):
             user_state.clear_wrong(body.user_id, body.exercise_id)
-        else:
+        elif user_state.auto_wrong_enabled(body.user_id):
             user_state.record_wrong(body.user_id, body.exercise_id, body.sql)
+            report["wrong_saved"] = True
     return report
 
 
@@ -670,13 +702,15 @@ def interview_round_start() -> dict:
 @app.post("/api/interview/round/submit")
 def interview_round_submit(body: RoundSubmitIn) -> dict:
     result = interview.grade_round([a.model_dump() for a in body.answers])
+    result["wrong_saved"] = False
     if body.user_id:
         for answer, report in zip(body.answers, result.get("reports", [])):
             user_state.record_attempt(body.user_id, answer.exercise_id, bool(report.get("match")))
             if report.get("match"):
                 user_state.clear_wrong(body.user_id, answer.exercise_id)
-            else:
+            elif user_state.auto_wrong_enabled(body.user_id):
                 user_state.record_wrong(body.user_id, answer.exercise_id, answer.sql)
+                result["wrong_saved"] = True
     return result
 
 
